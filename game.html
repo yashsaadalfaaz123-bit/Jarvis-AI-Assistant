@@ -1,0 +1,447 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Cartoon Chase</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+#ui{position:absolute;top:12px;left:0;width:100%;text-align:center;color:white;font-weight:bold;text-shadow:2px 2px 4px black;pointer-events:none}
+#score{font-size:24px}
+#help{font-size:14px;margin-top:8px}
+#start{position:absolute;top:55%;left:50%;transform:translate(-50%,-50%);padding:15px 35px;background:#ffb000;border:0;border-radius:12px;font-size:20px;font-weight:bold;cursor:pointer}
+#mobile{position:absolute;bottom:20px;width:100%;display:flex;justify-content:space-around}
+#mobile button{padding:15px 23px;border:0;border-radius:12px;background:#fff;font-weight:bold;font-size:18px}
+</style>
+</head>
+<body>
+
+<div id="ui">
+ <div id="score">Score: 0</div>
+ <div id="help">A/D or ←/→ Move | SPACE Jump | ↓ Slide | Collect Samosas!</div>
+</div>
+
+<button id="start">START GAME</button>
+
+<div id="mobile">
+ <button onclick="move(-1)">⬅</button>
+ <button onclick="jump()">⬆</button>
+ <button onclick="move(1)">➡</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb,35,110);
+
+const camera = new THREE.PerspectiveCamera(
+ 65,window.innerWidth/window.innerHeight,0.1,200
+);
+
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+// LIGHT
+scene.add(new THREE.HemisphereLight(0xffffff,0x557744,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2);
+sun.position.set(-10,20,10);
+sun.castShadow=true;
+scene.add(sun);
+
+// MATERIALS
+function mat(color){
+ return new THREE.MeshStandardMaterial({color});
+}
+
+const grass=mat(0x48a844);
+const roadMat=mat(0x343434);
+
+// GROUND
+const ground=new THREE.Mesh(
+ new THREE.BoxGeometry(200,0.2,150),
+ grass
+);
+ground.position.set(0,-0.3,-40);
+scene.add(ground);
+
+// ROAD
+const road=new THREE.Mesh(
+ new THREE.BoxGeometry(12,0.15,150),
+ roadMat
+);
+road.position.set(0,-0.15,-40);
+scene.add(road);
+
+// ROAD LINES
+const lines=[];
+for(let z=10;z>-130;z-=10){
+ for(let x of [-2,2]){
+  const line=new THREE.Mesh(
+   new THREE.BoxGeometry(0.12,0.03,4),
+   mat(0xffffff)
+  );
+  line.position.set(x,-0.04,z);
+  scene.add(line);
+  lines.push(line);
+ }
+}
+
+// CHARACTER CREATOR
+function character(bodyColor,shirtColor,skinColor,scale=1){
+
+ const group=new THREE.Group();
+
+ const body=new THREE.Mesh(
+  new THREE.SphereGeometry(0.55,24,24),
+  mat(shirtColor)
+ );
+ body.scale.set(1,1.2,0.7);
+ body.position.y=1.25;
+ group.add(body);
+
+ const head=new THREE.Mesh(
+  new THREE.SphereGeometry(0.48,24,24),
+  mat(skinColor)
+ );
+ head.position.y=2.25;
+ group.add(head);
+
+ // Hair
+ const hair=new THREE.Mesh(
+  new THREE.SphereGeometry(0.49,20,16,0,Math.PI*2,0,Math.PI/2),
+  mat(bodyColor)
+ );
+ hair.position.y=2.5;
+ group.add(hair);
+
+ // Eyes
+ for(let x of [-0.16,0.16]){
+  const eye=new THREE.Mesh(
+   new THREE.SphereGeometry(0.07,12,12),
+   mat(0xffffff)
+  );
+  eye.position.set(x,2.28,0.43);
+  group.add(eye);
+
+  const pupil=new THREE.Mesh(
+   new THREE.SphereGeometry(0.035,12,12),
+   mat(0x111111)
+  );
+  pupil.position.set(x,2.28,0.49);
+  group.add(pupil);
+ }
+
+ // Arms and legs
+ const limbs=[];
+
+ for(let x of [-0.65,0.65]){
+  const arm=new THREE.Mesh(
+   new THREE.CapsuleGeometry(0.13,0.6,4,8),
+   mat(skinColor)
+  );
+  arm.position.set(x,1.3,0);
+  group.add(arm);
+  limbs.push(arm);
+ }
+
+ for(let x of [-0.27,0.27]){
+  const leg=new THREE.Mesh(
+   new THREE.CapsuleGeometry(0.15,0.55,4,8),
+   mat(0x202020)
+  );
+  leg.position.set(x,0.35,0);
+  group.add(leg);
+  limbs.push(leg);
+ }
+
+ group.scale.setScalar(scale);
+ group.userData.limbs=limbs;
+
+ return group;
+}
+
+// OUR RUNNERS
+const motu=character(0x252525,0xff8800,0xf2b17b,1.15);
+const patlu=character(0x333333,0x1688cc,0xf1b889,0.85);
+const chutki=character(0x663399,0xff55aa,0xf2b17b,0.85);
+const bheem=character(0x552211,0xffcc22,0xb87548,1.15);
+
+motu.position.set(0,0,2);
+patlu.position.set(-2,0,4);
+chutki.position.set(2,0,4);
+bheem.position.set(0,0,13);
+
+scene.add(motu,patlu,chutki,bheem);
+
+// TREES
+for(let i=0;i<35;i++){
+ for(let side of [-1,1]){
+  const tree=new THREE.Group();
+
+  const trunk=new THREE.Mesh(
+   new THREE.CylinderGeometry(0.25,0.35,2,8),
+   mat(0x75421c)
+  );
+  trunk.position.y=1;
+  tree.add(trunk);
+
+  const leaves=new THREE.Mesh(
+   new THREE.SphereGeometry(1.3,12,12),
+   mat(0x168c35)
+  );
+  leaves.position.y=2.5;
+  tree.add(leaves);
+
+  tree.position.set(side*(10+Math.random()*8),0,-i*8);
+  scene.add(tree);
+ }
+}
+
+// OBSTACLES
+let obstacles=[];
+let samosas=[];
+
+function createObstacle(){
+ const obstacle=new THREE.Mesh(
+  new THREE.BoxGeometry(1.5,1.4,1),
+  mat(0xaa3322)
+ );
+ obstacle.position.set(
+  [-4,0,4][Math.floor(Math.random()*3)],
+  0.7,-100
+ );
+ scene.add(obstacle);
+ obstacles.push(obstacle);
+}
+
+function createSamosa(){
+ const s=new THREE.Mesh(
+  new THREE.TetrahedronGeometry(0.65),
+  mat(0xffb000)
+ );
+ s.position.set(
+  [-4,0,4][Math.floor(Math.random()*3)],
+  1.5,-100
+ );
+ scene.add(s);
+ samosas.push(s);
+}
+
+// GAME VARIABLES
+let lane=1;
+let running=false;
+let score=0;
+let speed=0.65;
+let jumping=false;
+let velocity=0;
+let boost=0;
+let spawnTimer=0;
+let gameOver=false;
+
+function move(direction){
+ if(!running)return;
+ lane=Math.max(0,Math.min(2,lane+direction));
+}
+
+function jump(){
+ if(!running)return;
+ if(!jumping){
+  jumping=true;
+  velocity=0.27;
+ }
+}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")move(-1);
+ if(e.key==="ArrowRight"||e.key==="d")move(1);
+ if(e.code==="Space")jump();
+ if(e.key==="ArrowDown"||e.key==="s"){
+  // Slide effect
+  if(running)motu.scale.y=0.75;
+ }
+});
+
+document.addEventListener("keyup",e=>{
+ if(e.key==="ArrowDown"||e.key==="s"){
+  motu.scale.y=1.15;
+ }
+});
+
+// START
+document.getElementById("start").onclick=()=>{
+ score=0;
+ speed=0.65;
+ lane=1;
+ boost=0;
+ jumping=false;
+ velocity=0;
+ spawnTimer=0;
+
+ obstacles.forEach(o=>scene.remove(o));
+ samosas.forEach(s=>scene.remove(s));
+ obstacles=[];
+ samosas=[];
+
+ motu.position.set(0,0,2);
+ patlu.position.set(-2,0,4);
+ chutki.position.set(2,0,4);
+ bheem.position.set(0,0,13);
+
+ running=true;
+ gameOver=false;
+
+ document.getElementById("start").style.display="none";
+};
+
+// GAME LOOP
+const clock=new THREE.Clock();
+
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),0.05);
+
+ if(running){
+
+  score+=dt*10;
+  speed=Math.min(1.5,0.65+score/3000);
+
+  document.getElementById("score").innerText=
+  "Score: "+Math.floor(score);
+
+  // PLAYER LANE
+  const targetX=(lane-1)*4;
+  motu.position.x+=(targetX-motu.position.x)*0.12;
+  patlu.position.x=motu.position.x-2;
+  chutki.position.x=motu.position.x+2;
+
+  // JUMP PHYSICS
+  if(jumping){
+   motu.position.y+=velocity;
+   velocity-=0.015;
+
+   if(motu.position.y<=0){
+    motu.position.y=0;
+    jumping=false;
+   }
+  }
+
+  // RUNNING ANIMATION
+  const t=performance.now()*0.012;
+
+  [motu,patlu,chutki,bheem].forEach(c=>{
+   c.userData.limbs.forEach((limb,i)=>{
+    limb.rotation.x=Math.sin(t+(i%2)*Math.PI)*0.8;
+   });
+  });
+
+  // CHASER
+  bheem.position.x+=(motu.position.x-bheem.position.x)*0.03;
+  bheem.position.z=13-(boost>0?4:0);
+
+  if(boost>0)boost-=dt;
+
+  // SPAWN
+  spawnTimer+=dt;
+
+  if(spawnTimer>1.3){
+   spawnTimer=0;
+   if(Math.random()<0.65)createObstacle();
+   else createSamosa();
+  }
+
+  // OBSTACLE MOVEMENT
+  obstacles.forEach(o=>{
+   o.position.z+=speed*60*dt;
+
+   if(o.position.z>0.5 && o.position.z<3.5 &&
+      Math.abs(o.position.x-motu.position.x)<1.3 &&
+      motu.position.y<1.1){
+    endGame();
+   }
+  });
+
+  // SAMOSA COLLECTION
+  samosas.forEach(s=>{
+   s.position.z+=speed*60*dt;
+   s.rotation.y+=dt*3;
+
+   if(s.position.z>0 && s.position.z<3.5 &&
+      Math.abs(s.position.x-motu.position.x)<1.5){
+    boost=5;
+    score+=100;
+    s.position.z=1000;
+   }
+  });
+
+  // CLEANUP
+  obstacles=obstacles.filter(o=>{
+   if(o.position.z>15){
+    scene.remove(o);
+    return false;
+   }
+   return true;
+  });
+
+  samosas=samosas.filter(s=>{
+   if(s.position.z>15 || s.position.z===1000){
+    scene.remove(s);
+    return false;
+   }
+   return true;
+  });
+
+  // CHASER CATCHES PLAYER
+  if(bheem.position.z<3.5){
+   // Catch is handled by collision/game progression
+  }
+
+  if(score>0 && Math.floor(score)%500===0){
+   // Score progression
+  }
+
+  // ROAD MOVEMENT
+  lines.forEach(l=>{
+   l.position.z+=speed*60*dt;
+   if(l.position.z>12)l.position.z-=140;
+  });
+
+  // CAMERA FOLLOW
+  camera.position.x+=(motu.position.x*0.35-camera.position.x)*0.06;
+  camera.position.y+=(7-camera.position.y)*0.06;
+  camera.position.z=13;
+  camera.lookAt(motu.position.x,1,-8);
+ }
+
+ renderer.render(scene,camera);
+}
+
+function endGame(){
+ if(!running)return;
+ running=false;
+ document.getElementById("start").innerText=
+ "GAME OVER — SCORE "+Math.floor(score)+" | PLAY AGAIN";
+ document.getElementById("start").style.display="block";
+}
+
+camera.position.set(0,7,13);
+camera.lookAt(0,1,-8);
+
+animate();
+
+window.addEventListener("resize",()=>{
+ camera.aspect=window.innerWidth/window.innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(window.innerWidth,window.innerHeight);
+});
+</script>
+</body>
+</html>

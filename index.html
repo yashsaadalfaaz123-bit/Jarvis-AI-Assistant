@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4338ca">
+<title>Dukaan Hisaab Pro</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --bg:#f4f6fb;--card:#ffffff;--text:#0f172a;--muted:#64748b;
+    --primary:#4f46e5;--primary2:#7c3aed;--gold:#d97706;
+    --red:#dc2626;--green:#16a34a;--border:#e2e8f0;--fs:16px
+  }
+  [data-theme="dark"]{
+    --bg:#090d1a;--card:#12192c;--text:#f8fafc;--muted:#94a3b8;
+    --border:#1e293b
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button,input,select,textarea{touch-action:manipulation;font-family:inherit}
+  body{
+    margin:0;font-family:system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--text);font-size:var(--fs);padding-bottom:136px
+  }
+  .wrap{max-width:740px;margin:auto;padding:14px}
+  .head-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
+  .head-row h2{flex:1 1 auto}
+  .head-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+  .header-google-signin{width:auto;margin:0;padding:7px 10px;border-radius:999px;font-size:13px;white-space:nowrap}
+  @media(max-width:420px){
+    .head-row{flex-wrap:wrap}
+    .head-row h2{flex-basis:100%}
+    .head-actions{margin-left:auto}
+  }
+  h2{margin:0;font-weight:800;letter-spacing:-.2px}
+  .badge-plan{
+    font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;
+    background:#e0e7ff;color:var(--primary);white-space:nowrap
+  }
+  .badge-plan.pro{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+  .badge-plan.adfree{background:#dcfce7;color:#15803d}
+
+  .tab{display:none;animation:screenIn .28s cubic-bezier(.22,1,.36,1)}
+  .tab.active{display:block}
+  @keyframes screenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  #splash,#welcome,#lockScreen{
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 35%, #6d28d9 0%, #3730a3 55%, #1e1b4b 100%);
+    color:#fff;transition:opacity .5s ease, transform .5s ease;text-align:center;padding:20px;overflow:auto
+  }
+  #splash{z-index:100}#welcome{z-index:90;display:none}#lockScreen{z-index:120;display:none}
+  #splash.hide{opacity:0;transform:scale(1.03);pointer-events:none}
+  .aura{
+    position:absolute;width:240px;height:240px;border-radius:50%;
+    background:radial-gradient(circle, rgba(250,204,21,.35), rgba(124,58,237,0) 70%);
+    animation:pulseAura 2.2s ease-in-out infinite
+  }
+  @keyframes pulseAura{0%,100%{transform:scale(.9);opacity:.65}50%{transform:scale(1.15);opacity:1}}
+  .ledger-badge{
+    position:relative;z-index:2;width:104px;height:104px;border-radius:26px;
+    background:linear-gradient(145deg,#4f46e5,#312e81);
+    border:2px solid rgba(255,255,255,.35);
+    box-shadow:0 0 35px rgba(167,139,250,.75),0 18px 36px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;letter-spacing:-2px;
+    animation:floatBook 2s ease-in-out infinite
+  }
+  .ledger-badge span:last-child{color:#facc15}
+  @keyframes floatBook{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .coin{
+    position:absolute;z-index:1;width:34px;height:34px;border-radius:50%;
+    background:linear-gradient(135deg,#fde047,#eab308);color:#713f12;
+    font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 14px rgba(0,0,0,.28);animation:coinDrift 3.2s linear infinite
+  }
+  .c1{top:16%;left:18%}.c2{top:22%;right:18%;width:28px;height:28px;font-size:14px;animation-delay:-.9s}
+  .c3{bottom:26%;left:22%;width:26px;height:26px;font-size:13px;animation-delay:-1.7s}
+  .c4{bottom:22%;right:20%;width:32px;height:32px;font-size:16px;animation-delay:-2.4s}
+  @keyframes coinDrift{
+    0%{transform:translateY(12px) rotate(0deg);opacity:.4}
+    50%{transform:translateY(-14px) rotate(180deg);opacity:1}
+    100%{transform:translateY(12px) rotate(360deg);opacity:.4}
+  }
+  .splash-title{position:relative;z-index:2;margin:18px 0 4px;font-size:28px;letter-spacing:1px}
+  .splash-sub{position:relative;z-index:2;margin:0;opacity:.88;font-size:15px}
+  .bar{position:relative;z-index:2;width:180px;height:6px;background:rgba(255,255,255,.22);border-radius:99px;margin-top:24px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#fde047,#ffffff);border-radius:99px;animation:load 1.6s ease forwards}
+  @keyframes load{from{width:0}to{width:100%}}
+
+  .lock-card,#welcome .box,.modal-box{
+    background:var(--card);color:var(--text);border-radius:22px;padding:22px;
+    width:100%;max-width:400px;box-shadow:0 22px 50px rgba(0,0,0,.28);text-align:left
+  }
+  .lock-card{position:relative;z-index:2;text-align:center}
+  .pin-input{text-align:center;font-size:26px;letter-spacing:12px;font-weight:800}
+
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:18px;
+    padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(15,23,42,.04)
+  }
+  .hero{
+    background:linear-gradient(135deg,#0284c7 0%,#3730a3 60%,#5b21b6 100%);
+    color:#fff;border:0;padding:20px;box-shadow:0 12px 28px rgba(55,48,163,.25)
+  }
+  .hero small{opacity:.9;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat b{font-size:28px;display:block;margin-top:4px}
+  label{font-size:13px;color:var(--muted);display:block;margin-top:10px;font-weight:700}
+  input,select,textarea{
+    width:100%;padding:12px 14px;margin-top:5px;border:1.5px solid var(--border);
+    border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;outline:none;transition:border-color .2s
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+  .search-row{display:flex;gap:8px;align-items:center}
+  .search-row input{margin-top:0;border-radius:999px;padding-left:16px;background:var(--card);flex:1}
+  .mic-btn{
+    width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);
+    background:var(--card);color:var(--text);font-size:20px;cursor:pointer;
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s
+  }
+  .mic-btn.listening{background:var(--red);color:#fff;border-color:var(--red);animation:pulseMic 1s infinite}
+  @keyframes pulseMic{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+  .btn{
+    display:block;width:100%;padding:13px;border:0;border-radius:12px;
+    background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-size:16px;
+    cursor:pointer;margin-top:12px;font-weight:700;transition:transform .12s ease
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.red{background:linear-gradient(135deg,#ef4444,#dc2626)}
+  .btn.green{background:linear-gradient(135deg,#22c55e,#16a34a)}
+  .btn.gold{background:linear-gradient(135deg,#f59e0b,#d97706)}
+  .btn.grey{background:#64748b}
+  .two{display:flex;gap:10px}.two .btn{flex:1}
+
+  .g-chip{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);margin-top:10px
+  }
+  .g-chip small{color:var(--muted);display:block;font-size:12px}
+  .gsi-slot{margin-top:10px;min-height:42px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}
+
+  .cust-row-card{
+    border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-top:10px;
+    background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:10px
+  }
+  .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .item:last-child{border:0}.item small{color:var(--muted);display:block;margin-top:2px;font-size:13px}
+  .amt{font-weight:800;white-space:nowrap;font-size:16px}.amt.up{color:var(--red)}.amt.down{color:var(--green)}
+  .left{display:flex;gap:12px;align-items:center;min-width:0}
+  .avatar{
+    width:50px;height:50px;border-radius:50%;
+    background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;
+    flex-shrink:0;overflow:hidden;border:2.5px solid #e0e7ff
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .big{width:96px;height:96px;font-size:38px;margin:0 auto 10px}
+  .empty{color:var(--muted);padding:14px 0;text-align:center}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;gap:10px}
+  .row select{width:auto}
+  .found{border:1.5px solid var(--border);border-radius:16px;padding:14px;margin-top:12px;background:var(--bg)}
+
+  .plan-box{
+    border:1.5px solid var(--border);border-radius:16px;padding:14px;margin-top:10px;background:var(--bg)
+  }
+  .plan-box.active-plan{border-color:var(--primary);background:rgba(79,70,229,.06)}
+  .plan-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .price-tag{font-size:18px;font-weight:800;color:var(--primary)}
+  .plan-box ul{margin:8px 0 10px;padding-left:18px;font-size:14px;color:var(--muted)}
+  .plan-box li{margin-bottom:4px}
+
+  #adBanner{
+    position:fixed;left:0;right:0;bottom:64px;z-index:19;
+    background:#fef3c7;color:#78350f;border-top:1px solid #fde68a;
+    padding:7px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px
+  }
+  [data-theme="dark"] #adBanner{background:#29210b;color:#fde68a;border-top-color:#78350f}
+  #adBanner button{
+    background:var(--primary);color:#fff;border:0;border-radius:8px;
+    padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap
+  }
+
+  nav{
+    position:fixed;bottom:0;left:0;right:0;background:var(--card);
+    border-top:1px solid var(--border);display:flex;z-index:20;padding-bottom:6px;
+    box-shadow:0 -6px 20px rgba(15,23,42,.06)
+  }
+  nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;padding:8px 2px;cursor:pointer}
+  nav button span{display:block;font-size:22px;margin-bottom:2px}
+  nav button.on{color:var(--primary);font-weight:700}
+  .tap{cursor:pointer}.tap:active{opacity:.65}
+
+  #detail{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:none;animation:screenIn .25s ease}
+  #detail .top{position:sticky;top:0;background:var(--bg);padding:12px 14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border)}
+  #detail .top button{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer}
+  textarea{min-height:110px;resize:vertical}
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}
+  #toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;z-index:200;display:none;max-width:90%;text-align:center;font-weight:600}
+  #toast.err{background:var(--red)}
+  #zeroModal,#setPinModal,#feedbackModal,#subModal{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:150;display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  .del-mini{background:none;border:0;color:var(--red);font-size:18px;cursor:pointer;padding:6px}
+  .photo-box{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .photo-prev{width:68px;height:68px;border-radius:50%;background:var(--bg);border:2px dashed var(--primary);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:26px;flex-shrink:0}
+  .photo-prev img{width:100%;height:100%;object-fit:cover}
+  .stars{display:flex;justify-content:center;gap:8px;margin:10px 0}
+  .star-btn{background:none;border:0;font-size:30px;cursor:pointer;opacity:.35;transition:transform .12s,opacity .12s}
+  .star-btn.active{opacity:1;transform:scale(1.12)}
+  .fb-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}
+  .fb-item small{color:var(--muted);display:block;font-size:12px}
+
+  .g-signin{background:#fff;color:#1f2937;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:10px}
+  .g-logo{font-weight:900;font-size:19px;background:linear-gradient(90deg,#4285f4 0 50%,#ea4335 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+  :root{--ai-icon:url("data:image/webp;base64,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")}
+  .ai-ico{background:var(--ai-icon) center/cover no-repeat}
+  .ai-fab{position:fixed;right:14px;bottom:140px;z-index:25;width:62px;height:62px;padding:0;border:0;border-radius:17px;background:var(--ai-icon) center/cover no-repeat;cursor:pointer;
+    box-shadow:0 8px 22px rgba(91,46,200,.55),0 0 0 1px rgba(255,255,255,.14);animation:aiGlow 2.8s ease-in-out infinite}
+  @keyframes aiGlow{0%,100%{box-shadow:0 8px 22px rgba(91,46,200,.5),0 0 0 1px rgba(255,255,255,.14)}50%{box-shadow:0 8px 30px rgba(250,204,21,.55),0 0 0 1px rgba(255,255,255,.22)}}
+  .ai-fab:active{transform:scale(.94)}
+  body.paid .ai-fab{bottom:84px}
+  #aiModal{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:160;display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  .ai-status{min-height:20px;font-size:14px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="aura"></div>
+  <div class="coin c1">₹</div>
+  <div class="coin c2">₹</div>
+  <div class="coin c3">₹</div>
+  <div class="coin c4">₹</div>
+  <div class="ledger-badge"><span>d</span><span>h</span></div>
+  <h1 class="splash-title" id="splashName">DUKAAN HISAAB</h1>
+  <p class="splash-sub" data-t="tagline">Digital Ledger • Hisaab ab aasan hai</p>
+  <div class="bar"><i></i></div>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="aura"></div>
+  <div class="lock-card">
+    <div style="font-size:44px">🔐</div>
+    <h3 style="margin:6px 0" data-t="lockTitle">App Lock</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 12px" data-t="lockDesc">Aage badhne ke liye apna 4-digit PIN daalein</p>
+    <input id="unlockPin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') unlockApp()">
+    <button class="btn" onclick="unlockApp()" data-t="unlockBtn">Unlock Karo 🔓</button>
+    <button type="button" class="btn grey" style="margin-top:8px;padding:10px;font-size:13px" onclick="resetForgotPin()" data-t="forgotPinBtn">PIN Bhool gaye? Reset</button>
+  </div>
+</div>
+
+<!-- SET PIN MODAL -->
+<div id="setPinModal">
+  <div class="modal-box">
+    <h3 style="margin-top:0" data-t="setPinTitle">🔐 Naya 4-Digit Lock PIN Set Karein</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 8px" data-t="setPinDesc">Jab bhi app khulega, yeh PIN maanga jayega.</p>
+    <label data-t="enterPinLbl">4 Ank ka PIN likhein</label>
+    <input id="newPinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="1234">
+    <div class="two">
+      <button class="btn green" onclick="saveNewPin()" data-t="savePinBtn">PIN Save Karo</button>
+      <button class="btn grey" onclick="cancelPinModal()" data-t="cancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBSCRIPTION MODAL -->
+<div id="subModal">
+  <div class="modal-box" style="max-width:440px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">👑 Dukaan Hisaab Plans</h3>
+      <button type="button" onclick="closeSubModal()" style="background:none;border:0;font-size:20px;cursor:pointer;color:var(--muted)">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 0">Lambi use ke baad ad-free experience ya Pro features ke liye plan chunein.</p>
+
+    <div class="plan-box" id="planCard-free">
+      <div class="plan-top"><b>Free (With Ads)</b><span class="price-tag">₹0</span></div>
+      <ul><li>Basic Hisaab, Search, Photo & WhatsApp</li><li>Neeche chhota Ad Banner dikhega</li></ul>
+      <button type="button" class="btn grey" style="margin-top:0;padding:10px" onclick="selectPlan('free')">Free Plan Rakhein</button>
+    </div>
+
+    <div class="plan-box" id="planCard-adfree">
+      <div class="plan-top"><b>🚫 Ad-Free Plan</b><span class="price-tag">₹49 / mahina</span></div>
+      <ul><li>Sabhi Ads turant band</li><li>Saaf-suthra distraction-free screen</li></ul>
+      <button type="button" class="btn green" style="margin-top:0;padding:10px" onclick="selectPlan('adfree')">Ad-Free Activate Karo</button>
+    </div>
+
+    <div class="plan-box" id="planCard-pro">
+      <div class="plan-top"><b>👑 Pro / Premium</b><span class="price-tag">₹99 / mahina</span></div>
+      <ul><li>Ad-Free + Unlimited Customer Photos</li><li>Priority Support & Extra Pro Tools</li></ul>
+      <button type="button" class="btn gold" style="margin-top:0;padding:10px" onclick="selectPlan('pro')">Pro Version Activate Karo</button>
+    </div>
+  </div>
+</div>
+
+<!-- FEEDBACK MODAL -->
+<div id="feedbackModal">
+  <div class="modal-box">
+    <h3 style="margin-top:0;text-align:center" id="fbHeading">💬 Aapka Feedback</h3>
+    <p style="color:var(--muted);font-size:14px;text-align:center;margin:4px 0 8px">Aapko app kaisa lag raha hai? Jo bhi sudhar ya baat karni ho likhein.</p>
+    <div class="stars" id="starRow">
+      <button type="button" class="star-btn active" onclick="setRating(1)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(2)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(3)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(4)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(5)">⭐</button>
+    </div>
+    <label data-t="fbNoteLbl">Aapki baat / Feedback</label>
+    <textarea id="fbText" placeholder="Jaise: Naam se dhundhna accha hai, aur kya add hona chahiye..."></textarea>
+    <div class="two">
+      <button class="btn green" onclick="submitFeedback()" data-t="fbSaveBtn">Feedback Save Karo</button>
+      <button class="btn grey" onclick="closeFeedbackModal()" data-t="fbLaterBtn">Baad Mein</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHURUAT MEIN HI (ONBOARDING) -->
+<div id="welcome">
+  <div class="box">
+    <div style="font-size:48px;text-align:center">👋</div>
+    <h2 style="text-align:center" data-t="welcomeTitle">Aapka Swagat Hai</h2>
+    <button type="button" class="btn g-signin" id="gBtnWelcome" onclick="googleSignIn()"><span class="g-logo">G</span> Google se Sign In</button>
+    <small id="gsiWelcomeNote" style="display:block;text-align:center;color:var(--muted);font-size:12px;margin:6px 0 4px"></small>
+    <label data-t="yourName">Apna Naam</label><input id="wName" placeholder="Jaise: Ramesh">
+    <label data-t="yourAge">Aapki Umar</label><input id="wAge" type="number" inputmode="numeric" placeholder="Jaise: 45">
+    <button class="btn" onclick="startApp()" data-t="startBtn">Shuru Karo ➜</button>
+  </div>
+</div>
+
+<!-- 0 AMOUNT POPUP -->
+<div id="zeroModal">
+  <div class="modal-box" style="text-align:center">
+    <div style="font-size:46px">🎉</div>
+    <h3 id="zeroTitle" style="margin:8px 0">Hisaab ₹0 ho gaya!</h3>
+    <p id="zeroDesc" style="color:var(--muted);font-size:15px"></p>
+    <div class="two">
+      <button class="btn red" onclick="confirmZeroDelete()" data-t="yesDelete">Haan, Hata Do</button>
+      <button class="btn grey" onclick="closeZeroModal()" data-t="noKeep">Nahi, Rehne Do</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- HOME -->
+  <section class="tab active" id="home">
+    <div class="head-row">
+      <h2><span data-t="hello">Namaste</span>, <span class="owner">Dukaandaar</span> 👋</h2>
+      <div class="head-actions">
+        <button type="button" class="btn g-signin header-google-signin" id="gBtnHeader" onclick="googleSignIn()" aria-label="Google se Sign In">
+          <span class="g-logo" aria-hidden="true">G</span><span>Sign in</span>
+        </button>
+        <span id="planPill" class="badge-plan tap" onclick="openSubModal()">FREE</span>
+      </div>
+    </div>
+
+    <div style="margin-bottom:14px">
+      <div class="search-row">
+        <input id="homeSearch" oninput="renderHomeSearch()" placeholder="🔍 Naam, mobile ya gaon se customer dhundo...">
+        <button type="button" class="mic-btn" id="micHome" onclick="toggleVoice('homeSearch', this, renderHomeSearch)" title="Bol kar dhundo">🎤</button>
+      </div>
+      <div id="homeSearchResult"></div>
+    </div>
+
+    <div class="card hero">
+      <small data-t="totalDue">Total Due Balance</small>
+      <div class="stat"><b id="hTotal">₹0</b></div>
+    </div>
+
+    <div class="grid">
+      <div class="card stat"><label data-t="totalCust">Kul Customer</label><b id="hCount">0</b></div>
+      <div class="card stat"><label data-t="todayEntry">Aaj ki Entry</label><b id="hToday">0</b></div>
+    </div>
+
+    <div class="card"><b data-t="recentEntry">🕘 Haal ki Entry</b><div id="hRecent"></div></div>
+  </section>
+
+  <!-- CUSTOMER -->
+  <section class="tab" id="customer">
+    <h2 data-t="addCustTitle">➕ Customer Save Karo</h2>
+    <div class="card">
+      <label data-t="custPhoto">Customer ki Photo (Pehchan ke liye)</label>
+      <div class="photo-box">
+        <div class="photo-prev" id="cPhotoPrev">📷</div>
+        <div style="flex:1">
+          <button type="button" class="btn grey" style="margin:0;padding:10px" onclick="$('cPhotoInput').click()" data-t="takePhoto">📸 Photo Khincho / Chuno</button>
+          <input type="file" id="cPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+        <label style="margin:0" data-t="nameLbl">Naam</label>
+        <button type="button" class="mic-btn" style="width:36px;height:36px;font-size:16px" onclick="toggleVoice('cName', this)">🎤</button>
+      </div>
+      <input id="cName">
+      <label data-t="addrLbl">Address / Gaon</label><input id="cAddr">
+      <label data-t="amtLbl">Amount ₹</label><input id="cAmt" type="number" step="0.01" inputmode="decimal">
+      <label data-t="dateLbl">Date</label><input id="cDate" type="date">
+      <label data-t="phoneLbl">Phone (10 digit)</label>
+      <div style="display:flex;gap:8px;align-items:center"><input id="cPhone" style="margin-top:0" inputmode="numeric" maxlength="10"><button type="button" class="mic-btn" onclick="pickContact()" title="Contacts se chuno">📇</button></div>
+      <button class="btn" onclick="saveCustomer()" data-t="saveBtn">💾 Save Karo</button>
+    </div>
+
+    <h2 data-t="findCustTitle">🔍 Customer Dhundo (Naam ya Number)</h2>
+    <div class="card">
+      <label data-t="searchLbl">Naam ya Phone Number likho</label>
+      <div class="search-row">
+        <input id="fNum" oninput="findCustomer()" placeholder="Naam ya number likhte hi dikhega...">
+        <button type="button" class="mic-btn" onclick="toggleVoice('fNum', this, findCustomer)" title="Bol kar dhundo">🎤</button>
+      </div>
+      <div id="fResult"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="tab" id="history">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2 data-t="histTitle">🕘 History</h2>
+      <button class="btn red" style="width:auto;padding:8px 12px;margin:0;font-size:13px" onclick="clearAllHistory()" data-t="clearHist">🗑️ History Saaf Karo</button>
+    </div>
+    <div class="card" style="margin-top:10px"><input id="hSearch" placeholder="🔍 Naam ya phone se filter" oninput="renderHistory()"></div>
+    <div class="card" id="hList"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="tab" id="profile">
+    <h2 data-t="profTitle">👤 Profile</h2>
+    <div class="card" style="text-align:center">
+      <div class="avatar big" id="pAv">D</div>
+      <b class="owner" style="font-size:20px">Dukaandaar</b><br><small id="pInfo" style="color:var(--muted)"></small>
+      <div id="googleAccountStatus" class="g-chip" style="text-align:left">
+        <div>
+          <b id="gStatusTitle">Google Account: Not Connected</b>
+          <small id="gStatusSub">Real Google Sign-In ke liye GOOGLE_CLIENT_ID set karein</small>
+        </div>
+      </div>
+      <div id="gProfileIn"><button type="button" class="btn g-signin" onclick="googleSignIn()"><span class="g-logo">G</span> Google se Sign In</button></div>
+      <div id="gProfileOut" style="display:none">
+        <div class="two">
+          <button type="button" class="btn green" onclick="cloudSyncNow(false)">☁️ Abhi Cloud Backup</button>
+          <button type="button" class="btn grey" onclick="cloudRestoreNow()">☁️ Cloud se Wapas Lao</button>
+        </div>
+        <button type="button" class="btn red" style="padding:9px;font-size:14px" onclick="googleSignOut()">Sign Out</button>
+      </div>
+    </div>
+    <div class="card">
+      <label data-t="nameLbl">Naam</label><input id="pName">
+      <label data-t="yourAge">Umar</label><input id="pAge" type="number">
+      <label data-t="shopName">Dukaan / Business ka Naam</label><input id="pShop">
+      <button class="btn" onclick="saveProfile()" data-t="saveProf">Profile Save Karo</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab" id="settings">
+    <h2 data-t="setTitle">⚙️ Settings</h2>
+
+    <div class="card">
+      <b>📄 Account JSON File</b>
+      <p style="color:var(--muted);font-size:13px;margin:6px 0 0">Apna poora account data JSON file mein save karein aur wapas load karein.</p>
+      <div class="two">
+        <button type="button" class="btn green" onclick="downloadAccountJson()">📄 Account JSON Save</button>
+        <button type="button" class="btn grey" onclick="$('acctJsonInput').click()">📥 JSON Load Karo</button>
+      </div>
+      <input type="file" id="acctJsonInput" accept=".json,application/json" style="display:none" onchange="loadAccountJson(event)">
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>👑 Subscription & Plans</b>
+        <span id="setPlanBadge" class="badge-plan">FREE</span>
+      </div>
+      <p id="subStatusText" style="color:var(--muted);font-size:14px;margin:6px 0 0">Abhi Free Plan active hai. Ads hatane ya Pro lene ke liye plans dekhein.</p>
+      <button type="button" class="btn gold" onclick="openSubModal()">✨ Ad-Free / Pro Subscription Dekhein</button>
+    </div>
+
+    <div class="card">
+      <b>🤖 AI Agent (Groq)</b>
+      <p style="color:var(--muted);font-size:13px;margin:6px 0 0">AI chalane ke liye Groq ki key chahiye. Key sirf isi phone me save hoti hai.</p>
+      <div id="aiKeyState" style="font-size:14px;margin-top:8px"></div>
+      <input id="aiKeyInput" type="password" placeholder="gsk_..." autocomplete="off">
+      <div class="two"><button type="button" class="btn green" onclick="saveAiKey()">Key Save Karo</button><button type="button" class="btn grey" onclick="clearAiKey()">Key Hatao</button></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <span data-t="appLockLbl">🔐 App Lock (PIN)</span>
+        <input type="checkbox" id="sLock" style="width:auto;transform:scale(1.25)" onchange="toggleAppLock()">
+      </div>
+      <div id="changePinRow" style="display:none;padding-bottom:8px">
+        <button type="button" class="btn grey" style="margin-top:4px;padding:9px;font-size:14px" onclick="openSetPinModal()" data-t="changePinBtn">🔑 PIN Badlein</button>
+      </div>
+      <div class="row">
+        <span data-t="langLbl">🌐 Bhasha / Language</span>
+        <select id="sLang" onchange="saveSettings()">
+          <option value="hin">Hinglish (English)</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+        </select>
+      </div>
+      <div class="row"><span data-t="themeLbl">🎨 Theme</span><select id="sTheme" onchange="saveSettings()"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div class="row"><span data-t="fontLbl">🔠 Akshar</span><select id="sFont" onchange="saveSettings()"><option value="14px">Chhota</option><option value="16px">Normal</option><option value="19px">Bada</option></select></div>
+      <div class="row"><span data-t="splashLbl">✨ Khulte time animation</span><input type="checkbox" id="sSplash" style="width:auto" onchange="saveSettings()"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b data-t="savedFbTitle">💬 Saved Feedbacks</b>
+        <button type="button" class="btn" style="width:auto;padding:7px 12px;margin:0;font-size:13px" onclick="openFeedbackModal('Manual')" data-t="giveFbBtn">+ Feedback Dein</button>
+      </div>
+      <div id="fbList"></div>
+    </div>
+
+    <div class="card">
+      <b data-t="backupTitle">💾 Backup</b>
+      <p style="color:var(--muted);font-size:14px" data-t="backupDesc">Data isi phone me save hota hai. Kabhi kabhi backup zaroor lo.</p>
+      <div class="two"><button class="btn grey" onclick="exportData()" data-t="takeBackup">Backup Lo</button><button class="btn grey" onclick="$('impFile').click()" data-t="restoreBackup">Wapas Lao</button></div>
+      <input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </section>
+</div>
+
+<div id="adBanner">
+  <span>📢 <b>Ad:</b> Lambi use par ads hatane ke liye <b>Ad-Free</b> ya <b>Pro</b> lein.</span>
+  <button type="button" onclick="openSubModal()">Upgrade</button>
+</div>
+
+<button type="button" class="ai-fab" id="aiFab" onclick="openAI()" aria-label="AI Agent" title="AI Agent"></button>
+
+<div id="aiModal">
+  <div class="modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0;display:flex;align-items:center;gap:10px"><span class="ai-ico" style="width:34px;height:34px;border-radius:9px;display:inline-block"></span>AI Agent</h3>
+      <button type="button" onclick="closeAI()" style="background:none;border:0;font-size:20px;cursor:pointer;color:var(--muted)">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:14px;margin:8px 0 0">Bolo ya likho, jaise: <i>"Ramesh ka 100 rupya baaki hai, Rampur me rehta hai"</i>. Naam, rakam aur jagah main bhar dunga, bas phone number aap daalna.</p>
+    <div class="search-row" style="margin-top:10px;align-items:flex-start">
+      <textarea id="aiText" style="min-height:90px;margin-top:0" placeholder="Yahan bolo ya likho..."></textarea>
+      <button type="button" class="mic-btn" onclick="toggleVoice('aiText', this, aiAuto)" title="Bol kar likho">🎤</button>
+    </div>
+    <div class="ai-status" id="aiStatus"></div>
+    <button class="btn" id="aiGo" onclick="aiFill()">✨ Samjho aur Bharo</button>
+  </div>
+</div>
+
+<nav>
+  <button id="n-home" onclick="showTab('home')"><span>🏠</span><b data-t="navHome">Home</b></button>
+  <button id="n-customer" onclick="showTab('customer')"><span>➕</span><b data-t="navCust">Customer</b></button>
+  <button id="n-history" onclick="showTab('history')"><span>🕘</span><b data-t="navHist">History</b></button>
+  <button id="n-profile" onclick="showTab('profile')"><span>👤</span><b data-t="navProf">Profile</b></button>
+  <button id="n-settings" onclick="showTab('settings')"><span>⚙️</span><b data-t="navSet">Settings</b></button>
+</nav>
+
+<div id="detail"><div class="wrap">
+  <div class="top">
+    <button onclick="closeDetail()" data-t="backBtn">← Wapas</button>
+    <b data-t="custDetail">Customer Detail</b>
+    <button style="color:var(--red);border-color:var(--red)" onclick="deleteCurrentCustomer()">🗑️</button>
+  </div>
+  <div class="card" style="text-align:center">
+    <div class="avatar big" id="dAv">A</div>
+    <b id="dName" style="font-size:20px"></b>
+    <div class="amt up" id="dAmt" style="font-size:30px;margin-top:6px"></div>
+    <small id="dDays" style="color:var(--muted)"></small>
+  </div>
+  <div class="card">
+    <div class="kv"><span data-t="phoneKV">📞 Phone</span><span id="dPhone"></span></div>
+    <div class="kv"><span data-t="addrKV">📍 Address</span><span id="dAddr"></span></div>
+    <div class="kv"><span data-t="dateKV">📅 Aakhri date</span><span id="dDate"></span></div>
+    <div class="two">
+      <button class="btn green" onclick="sendWA()" data-t="waBtn">WhatsApp par Bhejo</button>
+      <button class="btn grey" onclick="callCust()" data-t="callBtn">📞 Call Karo</button>
+    </div>
+  </div>
+  <div class="card">
+    <b data-t="moneyBoxTitle">💰 Paisa Jodo / Ghatao</b>
+    <input id="dCh" type="number" step="0.01" inputmode="decimal" placeholder="Amount ₹">
+    <div class="two">
+      <button class="btn red" onclick="detailChange('+')" data-t="addDueBtn">＋ Udhaar Badhao</button>
+      <button class="btn green" onclick="detailChange('-')" data-t="gotMoneyBtn">－ Paisa Mila</button>
+    </div>
+  </div>
+  <div class="card"><b data-t="custHistTitle">🕘 Is customer ki History</b><div id="dHist"></div></div>
+  <div class="card" id="dMsgBox">
+    <b data-t="sendMsgTitle">💬 Payment ka Message Bhejo</b>
+    <label data-t="msgStyle">Message ka tareeka</label>
+    <select id="dTpl" onchange="buildMsg()">
+      <option value="hi">हिन्दी (aaram se yaad dilao)</option>
+      <option value="hin">Hinglish</option>
+      <option value="late">हिन्दी (bahut din ho gaye)</option>
+    </select>
+    <textarea id="dMsg"></textarea>
+    <div class="two">
+      <button class="btn green" onclick="sendWA()" data-t="waBtn">WhatsApp par Bhejo</button>
+      <button class="btn" onclick="sendSMS()" data-t="smsBtn">SMS Bhejo</button>
+    </div>
+  </div>
+  <div class="card empty" id="dClear" style="display:none" data-t="allClear">✅ Is customer ka koi paisa baaki nahi hai</div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const SERVER = false;
+// Google Cloud Console se OAuth Web Client ID yahan daalein:
+const GOOGLE_CLIENT_ID = '732883758693-hhnqe8cfcoooqgpbvr5g93lrna6evh6i.apps.googleusercontent.com';
+
+const $ = id => document.getElementById(id);
+function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('Storage full ho gaya, kuch purani history delete karein', false); } }
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function today(){ const d = new Date(); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear(); }
+function money(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+let tt; function toast(m, ok=true){ const t=$('toast'); t.textContent=m; t.className = ok?'':'err'; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none', 2600); }
+
+/* ---------------- GOOGLE SIGN-IN + GOOGLE DRIVE CLOUD BACKUP (free) ---------------- */
+const GOOGLE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const CLOUD_FILE = 'dukaan-hisaab-backup.json';
+let gToken = null, gTokenExp = 0, gTokenClient = null, gPending = null;
+let cloudTimer = null, cloudBusy = false, cloudState = 'idle';
+
+function getGoogleAuth(){ return load('googleAccount', null); }
+function hasRealClientId(){ return !!GOOGLE_CLIENT_ID && GOOGLE_CLIENT_ID !== 'YOUR_GOOGLE_CLIENT_ID'; }
+function tokenValid(){ return !!gToken && Date.now() < gTokenExp - 30000; }
+
+function requestToken(prompt){
+  return new Promise((resolve, reject) => {
+    if(!hasRealClientId()){ reject(new Error('GOOGLE_CLIENT_ID set nahi hai')); return; }
+    if(!window.google || !google.accounts || !google.accounts.oauth2){ reject(new Error('Google script load nahi hua, internet check karein')); return; }
+    if(!gTokenClient){
+      gTokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: GOOGLE_SCOPES,
+        callback: resp => {
+          const p = gPending; gPending = null; if(!p) return;
+          if(resp.error){ p.reject(new Error(resp.error)); return; }
+          if(google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(resp, DRIVE_SCOPE)){
+            p.reject(new Error('Google Drive ki permission allow nahi ki')); return;
+          }
+          gToken = resp.access_token; gTokenExp = Date.now() + (Number(resp.expires_in) || 3600) * 1000;
+          p.resolve(gToken);
+        },
+        error_callback: err => { const p = gPending; gPending = null; if(p) p.reject(new Error((err && err.type) || 'popup_closed')); }
+      });
+    }
+    gPending = {resolve, reject};
+    gTokenClient.requestAccessToken({prompt});
+  });
+}
+
+/* ---- Google Drive (hidden appDataFolder: sirf ye app dekh sakta hai) ---- */
+async function driveFetch(url, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({Authorization: 'Bearer ' + gToken}, opts.headers || {});
+  const r = await fetch(url, opts);
+  if(r.status === 401){ gToken = null; }
+  if(!r.ok) throw new Error('Drive error ' + r.status);
+  return r;
+}
+async function driveFind(){
+  const q = encodeURIComponent("name='" + CLOUD_FILE + "'");
+  const r = await driveFetch('https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,modifiedTime)');
+  const j = await r.json();
+  return (j.files || [])[0] || null;
+}
+async function driveRead(){
+  const f = await driveFind(); if(!f) return null;
+  const r = await driveFetch('https://www.googleapis.com/drive/v3/files/' + f.id + '?alt=media');
+  return {id: f.id, data: await r.json()};
+}
+async function driveWrite(payload){
+  const f = await driveFind(), body = JSON.stringify(payload);
+  if(f){
+    await driveFetch('https://www.googleapis.com/upload/drive/v3/files/' + f.id + '?uploadType=media', {method:'PATCH', headers:{'Content-Type':'application/json'}, body});
+  }else{
+    const b = 'dh' + Date.now(), meta = JSON.stringify({name: CLOUD_FILE, parents: ['appDataFolder']});
+    const multi = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + b + '\r\nContent-Type: application/json\r\n\r\n' + body + '\r\n--' + b + '--';
+    await driveFetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {method:'POST', headers:{'Content-Type':'multipart/related; boundary=' + b}, body: multi});
+  }
+}
+
+/* ---- status screen ---- */
+function setCloudStatus(s){ cloudState = s; updateGoogleUI(); }
+function updateGoogleUI(){
+  const g = getGoogleAuth(), signed = !!g;
+  const show = (id, v) => { const e = $(id); if(e) e.style.display = v ? '' : 'none'; };
+  show('gProfileIn', !signed); show('gProfileOut', signed); show('gBtnWelcome', !signed); show('gBtnHeader', !signed);
+  if(signed){
+    const meta = load('cloudMeta', {});
+    const when = meta.last ? new Date(meta.last).toLocaleString('en-IN') : '';
+    const txt = {
+      syncing: 'Cloud sync ho raha hai...',
+      ok: 'Cloud backup safe ✅' + (when ? ' (' + when + ')' : ''),
+      pending: 'Naye changes baaki hain — "☁️ Abhi Cloud Backup" dabayein',
+      error: 'Sync mein error — dobara try karein',
+      idle: when ? 'Aakhri cloud backup: ' + when : '"☁️ Abhi Cloud Backup" dabakar data cloud mein save karein'
+    }[cloudState];
+    $('gStatusTitle').textContent = 'Google Connected: ' + g.name;
+    $('gStatusSub').textContent = g.email + ' • ' + txt;
+  }else{
+    $('gStatusTitle').textContent = 'Google Account: Not Connected';
+    $('gStatusSub').textContent = hasRealClientId() ? 'Google se Sign In karein — data aapke Google Drive mein safe rahega' : 'Code mein GOOGLE_CLIENT_ID daalna baaki hai';
+  }
+}
+function initGoogleSignInButtons(){
+  const n = $('gsiWelcomeNote'); if(!n) return;
+  n.textContent = hasRealClientId() ? 'Purana data wapas laane ke liye apne Gmail se Sign In karein' : 'Developer: code mein GOOGLE_CLIENT_ID daalna baaki hai';
+  updateGoogleUI();
+}
+
+/* ---- har change ke baad apne aap cloud me save (token valid ho tab) ---- */
+function syncToGoogleVault(){
+  if(!getGoogleAuth()) return;
+  setCloudStatus('pending'); clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => cloudSyncNow(true), 2500);
+}
+async function cloudSyncNow(silent){
+  if(!getGoogleAuth()){ if(!silent) toast('Pehle Google se Sign In karein', false); return false; }
+  if(cloudBusy) return false;
+  cloudBusy = true;
+  try{
+    if(!tokenValid()){
+      if(silent){ setCloudStatus('pending'); return false; }
+      await requestToken('');
+    }
+    setCloudStatus('syncing');
+    await driveWrite(buildAccountPayload());
+    store('cloudMeta', {last: new Date().toISOString()});
+    setCloudStatus('ok'); if(!silent) toast('Cloud backup ho gaya ☁️✅');
+    return true;
+  }catch(e){
+    setCloudStatus('error'); if(!silent) toast('Cloud backup nahi hua: ' + e.message, false);
+    return false;
+  }finally{ cloudBusy = false; }
+}
+function applyAccountData(d){
+  if(d.db){ DB = d.db; DB.customers = DB.customers || []; DB.log = DB.log || []; DB.feedbacks = DB.feedbacks || []; store('hisaab', DB); }
+  if(d.profile) store('profile', d.profile);
+  if(d.subscription) store('subscription', d.subscription);
+  if(d.settings) store('settings', d.settings);
+  paintSettings(); paintProfile(); refresh(); renderFeedbacks(); applySubscriptionUI(); updateGoogleUI();
+}
+async function cloudRestoreNow(){
+  try{
+    if(!tokenValid()) await requestToken('');
+    const remote = await driveRead();
+    if(!remote || !remote.data || !remote.data.db){ toast('Cloud mein abhi koi backup nahi mila', false); return; }
+    const n = (remote.data.db.customers || []).length;
+    if(!confirm('Cloud backup mila: ' + n + ' customers.\nIse wapas laane par abhi ka data replace ho jayega. Aage badhein?')) return;
+    applyAccountData(remote.data); toast('Cloud se data wapas aa gaya ✅');
+  }catch(e){ toast('Restore nahi hua: ' + e.message, false); }
+}
+
+/* ---- SIGN IN ---- */
+async function googleSignIn(){
+  if(!hasRealClientId()){ toast('Pehle code mein GOOGLE_CLIENT_ID daalein', false); return; }
+  try{
+    await requestToken('');
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers:{Authorization: 'Bearer ' + gToken}});
+    if(!r.ok) throw new Error('Google profile nahi mili');
+    const info = await r.json(), email = (info.email || '').toLowerCase();
+    if(!email) throw new Error('Gmail address nahi mila');
+    store('googleAccount', {email, name: info.name || email.split('@')[0], picture: info.picture || '', connectedAt: today()});
+    $('welcome').style.display = 'none';
+    updateGoogleUI();
+    await cloudAfterSignIn(info, email);
+  }catch(e){ toast('Google Sign-In nahi ho paya: ' + e.message, false); }
+}
+async function cloudAfterSignIn(info, email){
+  let remote = null;
+  try{ remote = await driveRead(); }
+  catch(e){ toast('Google Drive se jud nahi paye (' + e.message + '). Drive API enable hai?', false); return; }
+  const hasLocal = DB.customers.length > 0 || !!load('profile', {}).name;
+  const has = !!(remote && remote.data && remote.data.db);
+  const n = has ? (remote.data.db.customers || []).length : 0;
+  if(has && (!hasLocal || confirm('Google Drive mein purana backup mila (' + n + ' customers).\n\nOK = Cloud ka data wapas laao (abhi ka data replace hoga)\nCancel = Is phone ka data rakho aur cloud mein naya save karo'))){
+    applyAccountData(remote.data); toast('Welcome back! Cloud se data wapas aa gaya ✅'); return;
+  }
+  if(!load('profile', {}).name) store('profile', {name: info.name || email.split('@')[0], age:'', shop:''});
+  paintProfile(); refresh();
+  await cloudSyncNow(true);
+  toast('Google se Sign-In ho gaya, backup cloud mein save ✅');
+}
+function googleSignOut(){
+  if(!confirm('Sign Out karne par is phone ka data rahega, par cloud sync band ho jayega. Sign Out karein?')) return;
+  try{ if(gToken && window.google) google.accounts.oauth2.revoke(gToken, () => {}); }catch(e){}
+  gToken = null; gTokenExp = 0; cloudState = 'idle'; clearTimeout(cloudTimer);
+  try{ localStorage.removeItem('googleAccount'); localStorage.removeItem('cloudMeta'); }catch(e){}
+  updateGoogleUI(); toast('Google se Sign Out ho gaya');
+}
+
+function buildAccountPayload(){
+  return {
+    app: 'Dukaan Hisaab Pro',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    googleAccount: getGoogleAuth(),
+    profile: load('profile', {}),
+    subscription: getSub(),
+    settings: load('settings', {}),
+    db: DB
+  };
+}
+
+function downloadAccountJson(){
+  syncToGoogleVault();
+  const payload = buildAccountPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dukaan-account-data.json';
+  a.click();
+  toast('Account JSON file save ho gayi ✅');
+}
+
+function loadAccountJson(e){
+  const f = e.target.files[0];
+  if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(d.db){
+        DB = d.db;
+        DB.feedbacks = DB.feedbacks || [];
+        store('hisaab', DB);
+      }
+      if(d.profile) store('profile', d.profile);
+      if(d.subscription) store('subscription', d.subscription);
+      if(d.settings) store('settings', d.settings);
+      if(d.googleAccount) store('googleAccount', d.googleAccount);
+      syncToGoogleVault();
+      paintSettings(); paintProfile(); refresh(); renderFeedbacks(); applySubscriptionUI(); updateGoogleUI();
+      toast('Account JSON file se data load ho gaya ✅');
+    }catch(err){
+      toast('JSON file sahi nahi hai', false);
+    }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+}
+
+/* ---------------- SUBSCRIPTION SYSTEM ---------------- */
+function getSub(){ return load('subscription', {plan:'free', since:today()}); }
+function openSubModal(){
+  const sub = getSub();
+  ['free','adfree','pro'].forEach(p => {
+    const el = $('planCard-'+p);
+    if(el) el.classList.toggle('active-plan', sub.plan === p);
+  });
+  $('subModal').style.display = 'flex';
+}
+function closeSubModal(){ $('subModal').style.display = 'none'; }
+function selectPlan(plan){
+  store('subscription', {plan, since:today()});
+  syncToGoogleVault();
+  applySubscriptionUI();
+  closeSubModal();
+  const label = plan === 'pro' ? 'Pro / Premium 👑' : (plan === 'adfree' ? 'Ad-Free 🚫' : 'Free');
+  toast(label + ' plan active ho gaya ✅');
+}
+function applySubscriptionUI(){
+  const sub = getSub();
+  const isPaid = sub.plan === 'adfree' || sub.plan === 'pro';
+  $('adBanner').style.display = isPaid ? 'none' : 'flex';
+  document.body.style.paddingBottom = isPaid ? '88px' : '136px';
+  document.body.classList.toggle('paid', isPaid);
+
+  const pillText = sub.plan === 'pro' ? '👑 PRO' : (sub.plan === 'adfree' ? '🚫 AD-FREE' : 'FREE');
+  const pillClass = 'badge-plan ' + (sub.plan === 'pro' ? 'pro' : (sub.plan === 'adfree' ? 'adfree' : ''));
+  $('planPill').textContent = pillText;
+  $('planPill').className = pillClass + ' tap';
+  $('setPlanBadge').textContent = pillText;
+  $('setPlanBadge').className = pillClass;
+
+  $('subStatusText').textContent = sub.plan === 'pro'
+    ? `Pro / Premium active (${sub.since} se) • Ads band aur Pro tools on.`
+    : (sub.plan === 'adfree'
+      ? `Ad-Free active (${sub.since} se) • Sabhi ads band hain.`
+      : 'Abhi Free Plan active hai. Ads hatane ya Pro lene ke liye plans dekhein.');
+}
+
+/* ---------------- IMPROVED VOICE / MIC INPUT ---------------- */
+let activeRec = null;
+let activeMicBtn = null;
+
+function stopVoice(){
+  try{ if(activeRec) activeRec.stop(); }catch(e){}
+  if(activeMicBtn) activeMicBtn.classList.remove('listening');
+  activeRec = null; activeMicBtn = null;
+}
+
+function toggleVoice(inputId, btnEl, afterCb){
+  if(activeRec && activeMicBtn === btnEl){
+    stopVoice();
+    toast('Mic band kiya gaya');
+    return;
+  }
+  stopVoice();
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    toast('Is browser/phone mein voice mic support nahi hai, Chrome use karein', false);
+    return;
+  }
+
+  if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
+    navigator.mediaDevices.getUserMedia({audio:true}).then(stream => {
+      stream.getTracks().forEach(t => t.stop());
+      beginRecognition(inputId, btnEl, afterCb);
+    }).catch(() => {
+      toast('Mic permission allow karein ya Chrome check karein', false);
+    });
+  }else{
+    beginRecognition(inputId, btnEl, afterCb);
+  }
+}
+
+function beginRecognition(inputId, btnEl, afterCb){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  const s = load('settings', {lang:'hin'});
+  rec.lang = s.lang === 'hi' ? 'hi-IN' : 'en-IN';
+  rec.continuous = false;
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+
+  activeRec = rec;
+  activeMicBtn = btnEl;
+  btnEl.classList.add('listening');
+  toast('Boliye... (band karne ke liye mic dobara dabayein) 🎤');
+
+  let gotSpeech = false;
+  rec.onresult = ev => {
+    let transcript = '';
+    for(let i = ev.resultIndex; i < ev.results.length; i++){
+      transcript += ev.results[i][0].transcript;
+    }
+    transcript = transcript.trim();
+    if(transcript){
+      gotSpeech = true;
+      $(inputId).value = transcript;
+      if(typeof afterCb === 'function') afterCb();
+    }
+  };
+  rec.onerror = ev => {
+    const err = ev.error || '';
+    if(err === 'not-allowed' || err === 'service-not-allowed'){
+      toast('Mic permission band hai, browser settings mein mic allow karein', false);
+    }else if(err === 'no-speech'){
+      toast('Koi aawaz nahi aayi, thoda tez bolein', false);
+    }else if(err === 'network'){
+      toast('Voice recognition ke liye internet/Google service chahiye', false);
+    }else{
+      toast('Mic ruk gaya (' + err + '), dobara try karein', false);
+    }
+  };
+  rec.onend = () => {
+    if(gotSpeech && $(inputId).value.trim()){
+      toast('Suna gaya: ' + $(inputId).value.trim());
+    }
+    if(activeMicBtn === btnEl) btnEl.classList.remove('listening');
+    activeRec = null; activeMicBtn = null;
+  };
+
+  try{
+    rec.start();
+  }catch(e){
+    stopVoice();
+    toast('Mic shuru nahi ho saka', false);
+  }
+}
+
+/* ---------------- FEEDBACK SYSTEM ---------------- */
+let selectedRating = 5, fbTriggerTag = 'Manual';
+function setRating(n){
+  selectedRating = n;
+  document.querySelectorAll('#starRow .star-btn').forEach((b, idx) => b.classList.toggle('active', idx < n));
+}
+function openFeedbackModal(tag='Manual'){
+  fbTriggerTag = tag; selectedRating = 5; setRating(5); $('fbText').value = '';
+  $('fbHeading').textContent = tag.startsWith('Milestone')
+    ? `🎉 ${DB.customers.length} Customers Poore! Aapka Feedback`
+    : '💬 Aapka Feedback';
+  $('feedbackModal').style.display = 'flex';
+}
+function closeFeedbackModal(){ $('feedbackModal').style.display = 'none'; }
+function submitFeedback(){
+  const note = $('fbText').value.trim();
+  if(!note){ toast('Kripya kuch feedback likhein', false); return; }
+  DB.feedbacks = DB.feedbacks || [];
+  DB.feedbacks.push({id:Date.now(), rating:selectedRating, note, trigger:fbTriggerTag, custCount:DB.customers.length, date:today()});
+  store('hisaab', DB); syncToGoogleVault(); closeFeedbackModal(); renderFeedbacks(); toast('Feedback save ho gaya ✅');
+}
+function deleteFeedback(id){
+  DB.feedbacks = (DB.feedbacks || []).filter(f => f.id !== id);
+  store('hisaab', DB); syncToGoogleVault(); renderFeedbacks(); toast('Feedback hata diya gaya');
+}
+function renderFeedbacks(){
+  const list = (DB.feedbacks || []).slice().reverse();
+  const box = $('fbList'); if(!box) return;
+  if(!list.length){ box.innerHTML = '<div class="empty">Abhi koi feedback save nahi hai</div>'; return; }
+  box.innerHTML = list.map(f => `
+    <div class="fb-item">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>${'⭐'.repeat(f.rating || 5)} (${f.rating || 5}/5)</b>
+        <button type="button" class="del-mini" onclick="deleteFeedback(${f.id})">🗑️</button>
+      </div>
+      <div style="margin-top:4px">${esc(f.note)}</div>
+      <small>${esc(f.date)} • Customers: ${f.custCount || 0} (${esc(f.trigger || '')})</small>
+    </div>`).join('');
+}
+function checkCustomerMilestoneFeedback(){
+  const count = DB.customers.length;
+  if(count === 10 || count === 20 || (count > 20 && count % 10 === 0)){
+    const asked = load('fbMilestonesShown', []);
+    if(!asked.includes(count)){
+      asked.push(count); store('fbMilestonesShown', asked);
+      setTimeout(() => openFeedbackModal(`Milestone ${count}`), 450);
+    }
+  }
+}
+
+/* ---------------- APP LOCK ---------------- */
+function getLockCfg(){ return load('appLock', {enabled:false, pin:''}); }
+function saveLockCfg(cfg){ store('appLock', cfg); updateLockUI(); }
+function updateLockUI(){
+  const cfg = getLockCfg();
+  $('sLock').checked = !!cfg.enabled;
+  $('changePinRow').style.display = cfg.enabled ? 'block' : 'none';
+}
+function toggleAppLock(){
+  const wantOn = $('sLock').checked;
+  const cfg = getLockCfg();
+  if(wantOn){
+    if(!cfg.pin) openSetPinModal();
+    else { cfg.enabled = true; saveLockCfg(cfg); toast('App Lock ON ho gaya 🔐'); }
+  }else{
+    cfg.enabled = false; saveLockCfg(cfg); toast('App Lock OFF ho gaya');
+  }
+}
+function openSetPinModal(){ $('newPinInput').value = ''; $('setPinModal').style.display = 'flex'; setTimeout(() => $('newPinInput').focus(), 100); }
+function cancelPinModal(){ $('setPinModal').style.display = 'none'; updateLockUI(); }
+function saveNewPin(){
+  const pin = $('newPinInput').value.trim();
+  if(!/^\d{4}$/.test(pin)){ toast('Kripya poore 4 ank (digits) ka PIN daalein', false); return; }
+  saveLockCfg({enabled:true, pin}); $('setPinModal').style.display = 'none'; toast('Lock PIN set ho gaya ✅');
+}
+function unlockApp(){
+  const entered = $('unlockPin').value.trim();
+  const cfg = getLockCfg();
+  if(entered === cfg.pin){
+    $('lockScreen').style.display = 'none'; $('unlockPin').value = '';
+    if(!load('profile', {}).name) $('welcome').style.display = 'flex';
+    toast('App unlock ho gaya 🔓');
+  }else{
+    $('unlockPin').value = ''; toast('Galat PIN hai, dobara try karein', false);
+  }
+}
+function resetForgotPin(){
+  if(!confirm('Kya aap lock PIN reset karna chahte hain?')) return;
+  store('appLock', {enabled:false, pin:''}); $('lockScreen').style.display = 'none';
+  updateLockUI(); toast('PIN reset ho gaya');
+}
+
+/* ---------------- LANGUAGE ---------------- */
+const LANG = {
+  hin: {
+    tagline:"Digital Ledger • Hisaab ab aasan hai", welcomeTitle:"Aapka Swagat Hai", yourName:"Apna Naam", yourAge:"Aapki Umar", startBtn:"Shuru Karo ➜",
+    hello:"Namaste", totalDue:"Total Due Balance", totalCust:"Kul Customer", todayEntry:"Aaj ki Entry", recentEntry:"🕘 Haal ki Entry",
+    addCustTitle:"➕ Customer Save Karo", custPhoto:"Customer ki Photo (Pehchan ke liye)", takePhoto:"📸 Photo Khincho / Chuno",
+    nameLbl:"Naam", addrLbl:"Address / Gaon", amtLbl:"Amount ₹", dateLbl:"Date", phoneLbl:"Phone (10 digit)", saveBtn:"💾 Save Karo",
+    findCustTitle:"🔍 Customer Dhundo (Naam ya Number)", searchLbl:"Naam ya Phone Number likho",
+    histTitle:"🕘 History", clearHist:"🗑️ History Saaf Karo", profTitle:"👤 Profile", shopName:"Dukaan / Business ka Naam", saveProf:"Profile Save Karo",
+    setTitle:"⚙️ Settings", appLockLbl:"🔐 App Lock (PIN)", changePinBtn:"🔑 PIN Badlein", langLbl:"🌐 Bhasha / Language",
+    themeLbl:"🎨 Theme", fontLbl:"🔠 Akshar", splashLbl:"✨ Khulte time animation",
+    savedFbTitle:"💬 Saved Feedbacks", giveFbBtn:"+ Feedback Dein", fbNoteLbl:"Aapki baat / Feedback", fbSaveBtn:"Feedback Save Karo", fbLaterBtn:"Baad Mein",
+    backupTitle:"💾 Backup", backupDesc:"Data isi phone me save hota hai. Kabhi kabhi backup zaroor lo.", takeBackup:"Backup Lo", restoreBackup:"Wapas Lao",
+    navHome:"Home", navCust:"Customer", navHist:"History", navProf:"Profile", navSet:"Settings",
+    backBtn:"← Wapas", custDetail:"Customer Detail", phoneKV:"📞 Phone", addrKV:"📍 Address", dateKV:"📅 Aakhri date", callBtn:"📞 Call Karo",
+    moneyBoxTitle:"💰 Paisa Jodo / Ghatao", addDueBtn:"＋ Udhaar Badhao", gotMoneyBtn:"－ Paisa Mila", custHistTitle:"🕘 Is customer ki History",
+    sendMsgTitle:"💬 Payment ka Message Bhejo", msgStyle:"Message ka tareeka", waBtn:"WhatsApp par Bhejo", smsBtn:"SMS Bhejo",
+    allClear:"✅ Is customer ka koi paisa baaki nahi hai", yesDelete:"Haan, Hata Do", noKeep:"Nahi, Rehne Do",
+    lockTitle:"App Lock", lockDesc:"Aage badhne ke liye apna 4-digit PIN daalein", unlockBtn:"Unlock Karo 🔓", forgotPinBtn:"PIN Bhool gaye? Reset",
+    setPinTitle:"🔐 Naya 4-Digit Lock PIN Set Karein", setPinDesc:"Jab bhi app khulega, yeh PIN maanga jayega.", enterPinLbl:"4 Ank ka PIN likhein",
+    savePinBtn:"PIN Save Karo", cancelBtn:"Cancel",
+    homeSearchPh:"🔍 Naam, mobile ya gaon se customer dhundo...", findSearchPh:"Naam ya number likhte hi dikhega...", histSearchPh:"🔍 Naam ya phone se filter"
+  },
+  hi: {
+    tagline:"डिजिटल खाता • हिसाब अब आसान है", welcomeTitle:"आपका स्वागत है", yourName:"आपका नाम", yourAge:"आपकी उम्र", startBtn:"शुरू करें ➜",
+    hello:"नमस्ते", totalDue:"कुल बाकी राशि", totalCust:"कुल ग्राहक", todayEntry:"आज की एंट्री", recentEntry:"🕘 हाल की एंट्री",
+    addCustTitle:"➕ नया ग्राहक जोड़ें", custPhoto:"ग्राहक की फ़ोटो (पहचान के लिए)", takePhoto:"📸 फ़ोटो खींचें / चुनें",
+    nameLbl:"ग्राहक का नाम", addrLbl:"पता / गाँव", amtLbl:"बाकी रकम ₹", dateLbl:"तारीख", phoneLbl:"मोबाइल नंबर (10 अंक)", saveBtn:"💾 ग्राहक सेव करें",
+    findCustTitle:"🔍 ग्राहक खोजें (नाम या नंबर)", searchLbl:"नाम या मोबाइल नंबर लिखें",
+    histTitle:"🕘 पूरा इतिहास (History)", clearHist:"🗑️ इतिहास साफ़ करें", profTitle:"👤 प्रोफ़ाइल", shopName:"दुकान / व्यापार का नाम", saveProf:"प्रोफ़ाइल सेव करें",
+    setTitle:"⚙️ सेटिंग्स", appLockLbl:"🔐 ऐप लॉक (PIN)", changePinBtn:"🔑 PIN बदलें", langLbl:"🌐 भाषा / Language",
+    themeLbl:"🎨 थीम (रंग)", fontLbl:"🔠 अक्षर का आकार", splashLbl:"✨ खुलते समय एनीमेशन",
+    savedFbTitle:"💬 सेव किए गए फ़ीडबैक", giveFbBtn:"+ फ़ीडबैक दें", fbNoteLbl:"आपकी बात / फ़ीडबैक", fbSaveBtn:"फ़ीडबैक सेव करें", fbLaterBtn:"बाद में",
+    backupTitle:"💾 डेटा बैकअप", backupDesc:"डेटा इसी फ़ोन में सेव रहता है। समय-समय पर बैकअप ज़रूर लें।", takeBackup:"बैकअप लें", restoreBackup:"वापस लाएं",
+    navHome:"होम", navCust:"ग्राहक", navHist:"इतिहास", navProf:"प्रोफ़ाइल", navSet:"सेटिंग्स",
+    backBtn:"← वापस", custDetail:"ग्राहक का विवरण", phoneKV:"📞 मोबाइल", addrKV:"📍 पता", dateKV:"📅 आखिरी तारीख", callBtn:"📞 फ़ोन करें",
+    moneyBoxTitle:"💰 पैसा जोड़ें / घटाएं", addDueBtn:"＋ उधार बढ़ाएं", gotMoneyBtn:"－ पैसा मिला", custHistTitle:"🕘 इस ग्राहक का लेन-देन",
+    sendMsgTitle:"💬 पेमेंट का मैसेज भेजें", msgStyle:"मैसेज की भाषा", waBtn:"WhatsApp पर भेजें", smsBtn:"SMS भेजें",
+    allClear:"✅ इस ग्राहक का कोई पैसा बाकी नहीं है", yesDelete:"हाँ, रिकॉर्ड हटा दें", noKeep:"नहीं, रहने दें",
+    lockTitle:"ऐप लॉक", lockDesc:"आगे बढ़ने के लिए अपना 4 अंकों का PIN डालें", unlockBtn:"अनलॉक करें 🔓", forgotPinBtn:"PIN भूल गए? रीसेट करें",
+    setPinTitle:"🔐 नया 4 अंकों का लॉक PIN सेट करें", setPinDesc:"जब भी ऐप खुलेगा, यह PIN मांगा जाएगा।", enterPinLbl:"4 अंक का PIN लिखें",
+    savePinBtn:"PIN सेव करें", cancelBtn:"रद्द करें",
+    homeSearchPh:"🔍 नाम, मोबाइल या गाँव से ग्राहक खोजें...", findSearchPh:"नाम या नंबर लिखते ही नीचे दिखेगा...", histSearchPh:"🔍 नाम या नंबर से खोजें"
+  }
+};
+
+function applyLanguage(){
+  const s = load('settings', {lang:'hin'});
+  const dict = LANG[s.lang] || LANG.hin;
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const key = el.getAttribute('data-t');
+    if(dict[key]) el.textContent = dict[key];
+  });
+  $('homeSearch').placeholder = dict.homeSearchPh;
+  $('fNum').placeholder = dict.findSearchPh;
+  $('hSearch').placeholder = dict.histSearchPh;
+}
+
+/* ---------------- PHOTO & DATA ---------------- */
+let tempPhoto = '';
+function handlePhoto(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const size = 140; canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width-minSide)/2, (img.height-minSide)/2, minSide, minSide, 0, 0, size, size);
+      tempPhoto = canvas.toDataURL('image/jpeg', 0.65);
+      $('cPhotoPrev').innerHTML = `<img src="${tempPhoto}">`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function avatarHTML(c, extraClass=''){
+  if(c && c.photo) return `<div class="avatar ${extraClass}"><img src="${c.photo}"></div>`;
+  const ch = (c && c.name) ? esc(c.name[0]).toUpperCase() : '?';
+  return `<div class="avatar ${extraClass}">${ch}</div>`;
+}
+
+let DB = {customers:[], log:[], feedbacks:[]};
+async function post(url, body){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+  return r.json();
+}
+async function dbLoad(){
+  if(SERVER){ try{ DB = await (await fetch('/api/list')).json(); }catch(e){ toast('Server band hai', false); } }
+  else DB = load('hisaab', {customers:[], log:[], feedbacks:[]});
+  DB.feedbacks = DB.feedbacks || [];
+}
+async function dbAdd(c){
+  if(SERVER) return post('/api/save', c);
+  c.id = Date.now() + Math.floor(Math.random()*1000);
+  DB.customers.push(c);
+  DB.log.push({lid: Date.now()+Math.random(), type:'new', id:c.id, name:c.name, phone:c.phone, change:c.amount, amount:c.amount, date:c.date});
+  store('hisaab', DB); syncToGoogleVault(); return {ok:true};
+}
+async function dbChange(id, op, change){
+  if(SERVER) return post('/api/update', {id, op, change});
+  const c = DB.customers.find(x => x.id === id);
+  if(!c) return {ok:false, error:'Customer nahi mila'};
+  c.amount = op === '+' ? c.amount + change : Math.max(0, c.amount - change);
+  c.date = today();
+  DB.log.push({lid: Date.now()+Math.random(), type:op, id:c.id, name:c.name, phone:c.phone, change, amount:c.amount, date:c.date});
+  store('hisaab', DB); syncToGoogleVault(); return {ok:true, newAmount: c.amount, cust: c};
+}
+
+let zeroTargetId = null;
+function checkZeroAmount(cust){
+  if(cust && cust.amount === 0){
+    zeroTargetId = cust.id;
+    $('zeroTitle').textContent = `${cust.name} ka hisaab ₹0 ho gaya!`;
+    $('zeroDesc').textContent = `Kya aap ${cust.name} (${cust.phone}) ka record list se hatana chahte hain?`;
+    $('zeroModal').style.display = 'flex';
+  }
+}
+function closeZeroModal(){ $('zeroModal').style.display = 'none'; zeroTargetId = null; }
+function confirmZeroDelete(){
+  if(zeroTargetId != null){
+    DB.customers = DB.customers.filter(x => x.id !== zeroTargetId);
+    DB.log = DB.log.filter(l => l.id !== zeroTargetId);
+    store('hisaab', DB); syncToGoogleVault();
+    if(curId === zeroTargetId) closeDetail();
+    refresh(); findCustomer(); renderHomeSearch();
+    toast('Record aur detail poori tarah hata di gayi ✅');
+  }
+  closeZeroModal();
+}
+function deleteCurrentCustomer(){
+  const c = curCust(); if(!c) return;
+  if(!confirm(`Kya aap sach mein "${c.name}" ka poora record aur history delete karna chahte hain?`)) return;
+  DB.customers = DB.customers.filter(x => x.id !== c.id);
+  DB.log = DB.log.filter(l => l.id !== c.id && l.phone !== c.phone);
+  store('hisaab', DB); syncToGoogleVault();
+  closeDetail(); refresh(); findCustomer(); renderHomeSearch();
+  toast('Customer aur uski saari detail delete ho gayi 🗑️');
+}
+function deleteLogItem(lid, ev){
+  ev.stopPropagation();
+  if(!confirm('Kya is entry ko history se delete karein?')) return;
+  DB.log = DB.log.filter(l => String(l.lid) !== String(lid));
+  store('hisaab', DB); syncToGoogleVault(); refresh(); if(curId) renderDetail(); toast('Entry delete ho gayi');
+}
+function clearAllHistory(){
+  if(!DB.log.length) return;
+  if(!confirm('Kya poori history saaf karni hai?')) return;
+  DB.log = []; store('hisaab', DB); syncToGoogleVault(); refresh(); toast('Poori history saaf ho gayi 🗑️');
+}
+
+function showTab(id){
+  stopVoice();
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.id === id));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.id === 'n-'+id));
+  if(id === 'customer') findCustomer();
+  if(id === 'profile') updateGoogleUI();
+  if(id === 'settings'){ renderFeedbacks(); applySubscriptionUI(); }
+  window.scrollTo(0,0);
+}
+function startApp(){
+  const name = $('wName').value.trim(), age = $('wAge').value;
+  if(!name){ toast('Apna naam likho', false); return; }
+  if(!age || age < 5 || age > 100){ toast('Sahi umar likho', false); return; }
+  store('profile', {name, age, shop:''}); syncToGoogleVault();
+  $('welcome').style.display = 'none'; paintProfile(); toast('Swagat hai, ' + name + ' 🎉');
+}
+function paintProfile(){
+  const p = load('profile', {});
+  const name = p.name || 'Dukaandaar';
+  document.querySelectorAll('.owner').forEach(e => e.textContent = name);
+  $('pAv').textContent = name[0].toUpperCase();
+  $('pInfo').textContent = (p.shop ? p.shop + ' • ' : '') + (p.age ? p.age + ' saal' : '');
+  $('pName').value = p.name || ''; $('pAge').value = p.age || ''; $('pShop').value = p.shop || '';
+  $('splashName').textContent = (p.shop || 'DUKAAN HISAAB').toUpperCase();
+}
+function saveProfile(){
+  const name = $('pName').value.trim();
+  if(!name){ toast('Naam khaali nahi ho sakta', false); return; }
+  store('profile', {name, age:$('pAge').value, shop:$('pShop').value.trim()});
+  syncToGoogleVault(); paintProfile(); toast('Profile save ho gayi ✅');
+}
+function saveSettings(){
+  store('settings', {lang:$('sLang').value, theme:$('sTheme').value, font:$('sFont').value, splash:$('sSplash').checked});
+  paintSettings();
+}
+function paintSettings(){
+  const s = load('settings', {lang:'hin', theme:'auto', font:'16px', splash:true});
+  let th = s.theme; if(th === 'auto') th = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', th);
+  document.documentElement.style.setProperty('--fs', s.font);
+  $('sLang').value = s.lang || 'hin'; $('sTheme').value = s.theme; $('sFont').value = s.font; $('sSplash').checked = s.splash;
+  updateLockUI(); applyLanguage(); renderFeedbacks(); applySubscriptionUI(); updateGoogleUI();
+}
+function exportData(){ downloadAccountJson(); }
+function importData(e){ loadAccountJson(e); }
+
+async function saveCustomer(){
+  const name = $('cName').value.trim(), phone = $('cPhone').value.trim(), location = $('cAddr').value.trim();
+  const amount = parseFloat($('cAmt').value), dv = $('cDate').value;
+  if(!name){ toast('Naam likho', false); return; }
+  if(!/^\d{10}$/.test(phone)){ toast('Phone number poore 10 digit ka hona chahiye', false); return; }
+  if(isNaN(amount)){ toast('Amount sahi daalo', false); return; }
+  const date = dv ? dv.split('-').reverse().join('/') : today();
+  const r = await dbAdd({name, phone, location, amount, date, photo: tempPhoto});
+  if(!r.ok){ toast(r.error || 'Save nahi hua', false); return; }
+  await dbLoad();
+  ['cName','cAddr','cAmt','cPhone'].forEach(i => $(i).value = '');
+  tempPhoto = ''; $('cPhotoPrev').innerHTML = '📷'; $('cPhotoInput').value = '';
+  $('cDate').value = new Date().toISOString().slice(0,10);
+  refresh(); toast('Customer save ho gaya ✅'); showTab('home');
+  checkCustomerMilestoneFeedback();
+}
+
+function renderHomeSearch(){
+  const q = $('homeSearch').value.trim().toLowerCase();
+  const box = $('homeSearchResult');
+  if(!q){ box.innerHTML = ''; return; }
+  const res = DB.customers.filter(c => (c.name + ' ' + c.phone + ' ' + (c.location||'')).toLowerCase().includes(q));
+  if(!res.length){ box.innerHTML = '<div class="card empty" style="margin-top:8px">Koi customer nahi mila</div>'; return; }
+  box.innerHTML = res.map(c => `
+    <div class="cust-row-card tap" onclick="openCustomer(${c.id})">
+      <div class="left">${avatarHTML(c)}
+        <div><b>${esc(c.name)}</b><small>📞 ${esc(c.phone)} ${c.location ? '• 📍 '+esc(c.location) : ''}</small></div>
+      </div>
+      <div class="amt ${c.amount>0?'up':'down'}">${money(c.amount)} ›</div>
+    </div>`).join('');
+}
+
+function findCustomer(){
+  const t = $('fNum').value.trim().toLowerCase();
+  const res = t ? DB.customers.filter(c => (c.name + ' ' + c.phone + ' ' + (c.location||'')).toLowerCase().includes(t)) : DB.customers.slice().reverse();
+  const box = $('fResult');
+  if(!res.length){ box.innerHTML = '<div class="empty">Koi customer nahi mila</div>'; return; }
+  box.innerHTML = res.map(c => `
+    <div class="found">
+      <div class="item" style="border:0;padding:0 0 8px">
+        <div class="left">${avatarHTML(c)}
+          <div><b>${esc(c.name)}</b><small>${esc(c.phone)} ${c.location ? '• '+esc(c.location) : ''}</small><small>Date: ${esc(c.date)}</small></div></div>
+        <div class="amt ${c.amount>0?'up':'down'}">${money(c.amount)}</div>
+      </div>
+      <input id="ch${c.id}" type="number" step="0.01" inputmode="decimal" placeholder="Amount ₹">
+      <div class="two">
+        <button class="btn red" onclick="change(${c.id},'+')">＋ Udhaar Badhao</button>
+        <button class="btn green" onclick="change(${c.id},'-')">－ Paisa Mila</button>
+      </div>
+      <button class="btn grey" onclick="openCustomer(${c.id})">📄 Poori Detail / WhatsApp Message</button>
+    </div>`).join('');
+}
+async function change(id, op){
+  const v = parseFloat($('ch'+id).value);
+  if(!(v > 0)){ toast('Sahi amount daalo', false); return; }
+  const r = await dbChange(id, op, v);
+  if(!r.ok){ toast(r.error || 'Nahi hua', false); return; }
+  await dbLoad(); refresh(); findCustomer(); renderHomeSearch();
+  toast((op === '+' ? 'Plus' : 'Minus') + ': ' + money(v) + ' ✅');
+  if(op === '-') checkZeroAmount(r.cust);
+}
+
+function logRow(l, showDel=false){
+  const cObj = DB.customers.find(x => x.id === l.id || x.phone === l.phone) || {name: l.name};
+  const word = l.type === 'new' ? 'Naya customer' : (l.type === '+' ? 'Plus' : 'Minus');
+  const cls = l.type === '-' ? 'down' : 'up', sign = l.type === '-' ? '−' : (l.type === '+' ? '+' : '');
+  const delBtn = (showDel && l.lid) ? `<button class="del-mini" onclick="deleteLogItem('${l.lid}', event)">🗑️</button>` : '';
+  return `<div class="item tap" data-id="${l.id == null ? '' : l.id}" data-phone="${esc(l.phone)}" onclick="openFromRow(this)">
+    <div class="left">${avatarHTML(cObj)}
+      <div><b>${esc(l.name)}</b><small>${word} • ${esc(l.date)} • ab ${money(l.amount)}</small></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="amt ${cls}">${sign}${money(l.change)} ›</div>${delBtn}
+    </div>
+  </div>`;
+}
+function renderHistory(){
+  const q = $('hSearch').value.toLowerCase();
+  const rows = DB.log.slice().reverse().filter(l => (l.name+' '+l.phone).toLowerCase().includes(q));
+  $('hList').innerHTML = rows.map(l => logRow(l, true)).join('') || '<div class="empty">History khaali hai</div>';
+}
+function refresh(){
+  const total = DB.customers.reduce((s,c) => s + c.amount, 0);
+  $('hTotal').textContent = money(total);
+  $('hCount').textContent = DB.customers.length;
+  $('hToday').textContent = DB.log.filter(l => l.date === today()).length;
+  $('hRecent').innerHTML = DB.log.slice(-5).reverse().map(l => logRow(l, false)).join('') || '<div class="empty">Abhi koi entry nahi. "Customer" tab se jodo.</div>';
+  renderHistory();
+}
+
+let curId = null;
+function parseDate(s){ const p = String(s).split('/'); return new Date(p[2], p[1]-1, p[0]); }
+function daysAgo(s){ const d = parseDate(s); if(isNaN(d)) return 0; const t = new Date(); t.setHours(0,0,0,0); return Math.max(0, Math.floor((t - d) / 86400000)); }
+function curCust(){ return DB.customers.find(x => x.id === curId); }
+function openFromRow(el){
+  const id = el.dataset.id, ph = el.dataset.phone;
+  const c = DB.customers.find(x => id !== '' && String(x.id) === id) || DB.customers.find(x => x.phone === ph);
+  if(!c){ toast('Ye customer list se hataya ja chuka hai', false); return; }
+  openCustomer(c.id);
+}
+function openCustomer(id){ curId = id; renderDetail(); $('detail').style.display = 'block'; $('detail').scrollTop = 0; }
+function closeDetail(){ $('detail').style.display = 'none'; curId = null; }
+function renderDetail(){
+  const c = curCust(); if(!c){ closeDetail(); return; }
+  if(c.photo) $('dAv').innerHTML = `<img src="${c.photo}">`;
+  else $('dAv').textContent = c.name[0].toUpperCase();
+  $('dName').textContent = c.name;
+  $('dAmt').textContent = money(c.amount);
+  $('dAmt').className = 'amt ' + (c.amount > 0 ? 'up' : 'down');
+  const d = daysAgo(c.date);
+  $('dDays').textContent = c.amount > 0 ? 'Baaki hai • aakhri update ' + (d === 0 ? 'aaj' : d + ' din pehle') : 'Hisaab saaf hai';
+  $('dPhone').textContent = c.phone; $('dAddr').textContent = c.location || '-'; $('dDate').textContent = c.date;
+  const mine = DB.log.filter(l => l.id != null ? l.id === c.id : l.phone === c.phone).slice().reverse();
+  $('dHist').innerHTML = mine.map(l => logRow(l, false)).join('') || '<div class="empty">Koi entry nahi</div>';
+  $('dHist').querySelectorAll('.tap').forEach(e => { e.classList.remove('tap'); e.onclick = null; });
+  $('dMsgBox').style.display = c.amount > 0 ? 'block' : 'none';
+  $('dClear').style.display = c.amount > 0 ? 'none' : 'block';
+  buildMsg();
+}
+function buildMsg(){
+  const c = curCust(); if(!c) return;
+  const p = load('profile', {}), who = p.shop || p.name || '';
+  const sign = who ? '\n– ' + who : '';
+  const amt = money(c.amount), d = daysAgo(c.date), t = $('dTpl').value;
+  let m;
+  if(t === 'hin') m = `Namaste ${c.name} ji 🙏\nAapka ${amt} baaki hai.\nKripya jaldi payment kar dijiye. Dhanyawaad.${sign}`;
+  else if(t === 'late') m = `नमस्ते ${c.name} जी,\nआपका ${amt} ${d > 0 ? d + ' दिन से ' : ''}बाकी है और काफ़ी समय हो गया है।\nकृपया आज ही भुगतान कर दीजिए, बड़ी मेहरबानी होगी। 🙏${sign}`;
+  else m = `नमस्ते ${c.name} जी 🙏\nआपका ${amt} बाकी है।\nकृपया जल्दी भुगतान कर दीजिए। धन्यवाद।${sign}`;
+  $('dMsg').value = m;
+}
+function sendWA(){
+  const c = curCust(); if(!c) return;
+  buildMsg();
+  const cleanPhone = String(c.phone || '').replace(/\D/g, '').slice(-10);
+  if(cleanPhone.length !== 10){ toast('Sahi 10 digit number nahi hai', false); return; }
+  window.open('https://wa.me/91' + cleanPhone + '?text=' + encodeURIComponent($('dMsg').value), '_blank');
+}
+function sendSMS(){
+  const c = curCust(); if(!c) return;
+  buildMsg();
+  location.href = 'sms:' + c.phone + '?body=' + encodeURIComponent($('dMsg').value);
+}
+function callCust(){ const c = curCust(); if(c) location.href = 'tel:' + c.phone; }
+async function detailChange(op){
+  const c = curCust(); const v = parseFloat($('dCh').value);
+  if(!(v > 0)){ toast('Sahi amount daalo', false); return; }
+  const r = await dbChange(c.id, op, v);
+  if(!r.ok){ toast(r.error || 'Nahi hua', false); return; }
+  $('dCh').value = ''; await dbLoad(); refresh(); renderDetail(); renderHomeSearch();
+  toast((op === '+' ? 'Plus' : 'Minus') + ': ' + money(v) + ' ✅');
+  if(op === '-') checkZeroAmount(r.cust);
+}
+
+/* ---------------- AI AGENT (Groq) + PHONE CONTACTS ---------------- */
+// SAFE TARIKA: key ko seedha HTML me mat likho (GitHub par sab dekh sakte hain).
+// Apna proxy (Cloudflare Worker) banao aur uska link yahan daalo. Khaali ho to Settings wali key use hogi.
+const AI_PROXY_URL = '';
+// Groq ne purane llama models band kar diye hain (16 Aug 2026), isliye ye models chalte hain:
+const AI_MODELS = ['openai/gpt-oss-20b', 'openai/gpt-oss-120b'];
+
+function getAiKey(){ try{ return (localStorage.getItem('groqKey') || '').trim(); }catch(e){ return ''; } }
+function paintAiKey(){
+  const el = $('aiKeyState'); if(!el) return;
+  el.textContent = AI_PROXY_URL ? '✅ AI proxy se chalega' : (getAiKey() ? '✅ Key is phone me save hai' : '❌ Key abhi nahi daali — neeche daalo');
+}
+function saveAiKey(){
+  const v = $('aiKeyInput').value.trim();
+  if(!/^gsk_[A-Za-z0-9]{20,}/.test(v)){ toast('Ye Groq key nahi lagti (gsk_ se shuru honi chahiye)', false); return; }
+  try{ localStorage.setItem('groqKey', v); }catch(e){ toast('Key save nahi hui', false); return; }
+  $('aiKeyInput').value = ''; paintAiKey(); toast('AI key save ho gayi ✅');
+}
+function clearAiKey(){ try{ localStorage.removeItem('groqKey'); }catch(e){} paintAiKey(); toast('AI key hata di gayi'); }
+
+let aiTimer = null;
+function aiAuto(){ clearTimeout(aiTimer); aiTimer = setTimeout(() => { if($('aiModal').style.display === 'flex' && $('aiText').value.trim() && !$('aiGo').disabled) aiFill(); }, 1300); }
+function openAI(){ clearTimeout(aiTimer); $('aiText').value = ''; $('aiStatus').textContent = (!AI_PROXY_URL && !getAiKey()) ? '⚠️ Pehle Settings me AI key daalo' : ''; $('aiModal').style.display = 'flex'; setTimeout(() => $('aiText').focus(), 100); }
+function closeAI(){ clearTimeout(aiTimer); stopVoice(); $('aiModal').style.display = 'none'; }
+
+async function groqChat(messages){
+  const url = AI_PROXY_URL || 'https://api.groq.com/openai/v1/chat/completions';
+  const headers = {'Content-Type': 'application/json'};
+  if(!AI_PROXY_URL){
+    const k = getAiKey(); if(!k) throw new Error('NOKEY');
+    headers.Authorization = 'Bearer ' + k;
+  }
+  let lastErr = new Error('FAIL');
+  for(const model of AI_MODELS){
+    const body = {model, messages, temperature: 0, max_completion_tokens: 600, response_format: {type: 'json_object'}};
+    if(model.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';
+    let r;
+    try{ r = await fetch(url, {method: 'POST', headers, body: JSON.stringify(body)}); }
+    catch(e){ throw new Error('NET'); }
+    if(r.ok){
+      const j = await r.json();
+      return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    }
+    if(r.status === 401) throw new Error('KEY');
+    if(r.status === 429) throw new Error('LIMIT');
+    lastErr = new Error('HTTP ' + r.status);      // model band ho to agla model try hoga
+  }
+  throw lastErr;
+}
+
+async function aiFill(){
+  const text = $('aiText').value.trim();
+  if(!text){ $('aiStatus').textContent = 'Pehle bolo ya likho'; return; }
+  const btn = $('aiGo'); btn.disabled = true; $('aiStatus').textContent = '🤖 Samajh raha hu...';
+  const sys = 'Tum ek dukaan ke udhaar-hisaab ke assistant ho. User Hindi, Hinglish, English ya Devanagari me kisi bhi kram me bol sakta hai ' +
+    '(jaise "Ram ka 100 rupya baaki hai, Bhawnan me rehta hai" ya "100 rupya baaki, naam Ram, gaon Bhawnan" ya "Bhawnan wale Ram par sau rupaye"). ' +
+    'Usme se ek customer ki jaankari nikalo aur SIRF ye JSON do: {"name": string, "amount": number, "location": string}. ' +
+    'name = customer ka naam. amount = baaki rupaye sirf number (hindi shabd jaise "sau", "paanch sau", "ek hazaar", "dedh sau" ko number me badlo). ' +
+    'location = gaon, mohalla ya shehar ka naam, na bataya ho to "". Phone number ya extra shabd (hai, rehta hai, wala, ka) naam ya location me mat daalo. ' +
+    'Jo cheez na mile uske liye "" ya 0 do. JSON ke alawa kuch mat likho.';
+  try{
+    const out = await groqChat([{role: 'system', content: sys}, {role: 'user', content: text}]);
+    const m = out.match(/\{[\s\S]*\}/); if(!m) throw new Error('PARSE');
+    const d = JSON.parse(m[0]);
+    const name = String(d.name || '').trim(), loc = String(d.location || '').trim();
+    const amt = Number(String(d.amount).replace(/[^\d.]/g, ''));
+    if(!name && !(amt > 0)){ $('aiStatus').textContent = 'Samajh nahi aaya. Aise bolo: "Ramesh ka 100 rupya baaki hai, Rampur me rehta hai"'; return; }
+    closeAI(); showTab('customer');
+    if(name) $('cName').value = name;
+    if(amt > 0) $('cAmt').value = amt;
+    if(loc) $('cAddr').value = loc;
+    toast('AI ne bhar diya ✅ Ab bas phone number daalo ya 📇 se chuno');
+    setTimeout(() => $('cPhone').focus(), 350);
+  }catch(e){
+    const msg = {
+      NOKEY: '⚠️ Settings me AI key daalo',
+      KEY: '❌ AI key galat ya band hai, nayi key daalo',
+      LIMIT: '⏳ AI ki limit abhi poori hai, thodi der baad try karo',
+      NET: '📶 AI tak pahunch nahi paye (internet ya browser rok raha hai). Proxy lagane ka tarika use karo.',
+      PARSE: 'AI ka jawab samajh nahi aaya, dobara bolo'
+    }[e.message] || ('AI me dikkat: ' + e.message);
+    $('aiStatus').textContent = msg;
+  }finally{ btn.disabled = false; }
+}
+
+async function pickContact(){
+  if(!('contacts' in navigator) || !('ContactsManager' in window)){
+    toast('Contacts sirf Android Chrome me chalta hai (https link se kholo)', false); return;
+  }
+  try{
+    const res = await navigator.contacts.select(['name', 'tel'], {multiple: false});
+    if(!res || !res.length) return;
+    const c = res[0];
+    const tel = (c.tel || []).map(t => String(t).replace(/\D/g, '').slice(-10)).find(t => t.length === 10);
+    if(!tel){ toast('Is contact me 10 digit ka number nahi mila', false); return; }
+    $('cPhone').value = tel;
+    const nm = (c.name || [])[0];
+    if(nm && !$('cName').value.trim()) $('cName').value = nm;
+    toast('Number bhar gaya ✅');
+  }catch(e){ toast('Contacts nahi khul paye: ' + e.message, false); }
+}
+
+(async function init(){
+  paintSettings();
+  $('cDate').value = new Date().toISOString().slice(0,10);
+  await dbLoad(); paintProfile(); refresh(); renderFeedbacks(); applySubscriptionUI(); updateGoogleUI(); initGoogleSignInButtons(); paintAiKey(); showTab('home');
+  const s = load('settings', {splash:true}), sp = $('splash');
+  const afterSplash = () => {
+    sp.classList.add('hide');
+    setTimeout(() => {
+      sp.style.display = 'none';
+      const lock = getLockCfg();
+      if(lock.enabled && lock.pin){
+        $('lockScreen').style.display = 'flex';
+        setTimeout(() => $('unlockPin').focus(), 100);
+      }else if(!load('profile', {}).name){
+        $('welcome').style.display = 'flex';
+      }
+    }, 500);
+  };
+  if(s.splash === false) afterSplash(); else setTimeout(afterSplash, 1650);
+})();
+</script>
+</body>
+</html>

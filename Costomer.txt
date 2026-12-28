@@ -1,0 +1,4 @@
+Name: yesh, Phone: 9565954152, Amount:750.0,date:02/12/2026,location:  babhnan
+Name: alfaz, Phone: 9918586732, Amount: 200.0 ,date: 2/3/2026 ,location:  babhnan
+Name: javed, Phone: 9415700942, Amount: 2000.0 ,date: 25/22/26 ,location:  babhnan
+Name: find, Phone: 1111111111, Amount: 500.0 ,date: 000 ,location:  ja

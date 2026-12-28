@@ -1,0 +1,1658 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4338ca">
+<title>Dukaan Hisaab Pro</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{
+    --bg:#f4f6fb;--card:#ffffff;--text:#0f172a;--muted:#64748b;
+    --primary:#4f46e5;--primary2:#7c3aed;--gold:#d97706;
+    --red:#dc2626;--green:#16a34a;--border:#e2e8f0;--fs:16px
+  }
+  [data-theme="dark"]{
+    --bg:#090d1a;--card:#12192c;--text:#f8fafc;--muted:#94a3b8;
+    --border:#1e293b
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button,input,select,textarea{touch-action:manipulation;font-family:inherit}
+  body{
+    margin:0;font-family:system-ui,-apple-system,sans-serif;
+    background:var(--bg);color:var(--text);font-size:var(--fs);padding-bottom:136px
+  }
+  .wrap{max-width:740px;margin:auto;padding:14px}
+  .head-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 12px}
+  h2{margin:0;font-weight:800;letter-spacing:-.2px}
+  .badge-plan{
+    font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;
+    background:#e0e7ff;color:var(--primary);white-space:nowrap
+  }
+  .badge-plan.pro{background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff}
+  .badge-plan.adfree{background:#dcfce7;color:#15803d}
+
+  .tab{display:none;animation:screenIn .28s cubic-bezier(.22,1,.36,1)}
+  .tab.active{display:block}
+  @keyframes screenIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  #splash,#welcome,#lockScreen{
+    position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 35%, #6d28d9 0%, #3730a3 55%, #1e1b4b 100%);
+    color:#fff;transition:opacity .5s ease, transform .5s ease;text-align:center;padding:20px;overflow:auto
+  }
+  #splash{z-index:100}#welcome{z-index:90;display:none}#lockScreen{z-index:120;display:none}
+  #splash.hide{opacity:0;transform:scale(1.03);pointer-events:none}
+  .aura{
+    position:absolute;width:240px;height:240px;border-radius:50%;
+    background:radial-gradient(circle, rgba(250,204,21,.35), rgba(124,58,237,0) 70%);
+    animation:pulseAura 2.2s ease-in-out infinite
+  }
+  @keyframes pulseAura{0%,100%{transform:scale(.9);opacity:.65}50%{transform:scale(1.15);opacity:1}}
+  .ledger-badge{
+    position:relative;z-index:2;width:104px;height:104px;border-radius:26px;
+    background:linear-gradient(145deg,#4f46e5,#312e81);
+    border:2px solid rgba(255,255,255,.35);
+    box-shadow:0 0 35px rgba(167,139,250,.75),0 18px 36px rgba(0,0,0,.35);
+    display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;letter-spacing:-2px;
+    animation:floatBook 2s ease-in-out infinite
+  }
+  .ledger-badge span:last-child{color:#facc15}
+  @keyframes floatBook{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  .coin{
+    position:absolute;z-index:1;width:34px;height:34px;border-radius:50%;
+    background:linear-gradient(135deg,#fde047,#eab308);color:#713f12;
+    font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 14px rgba(0,0,0,.28);animation:coinDrift 3.2s linear infinite
+  }
+  .c1{top:16%;left:18%}.c2{top:22%;right:18%;width:28px;height:28px;font-size:14px;animation-delay:-.9s}
+  .c3{bottom:26%;left:22%;width:26px;height:26px;font-size:13px;animation-delay:-1.7s}
+  .c4{bottom:22%;right:20%;width:32px;height:32px;font-size:16px;animation-delay:-2.4s}
+  @keyframes coinDrift{
+    0%{transform:translateY(12px) rotate(0deg);opacity:.4}
+    50%{transform:translateY(-14px) rotate(180deg);opacity:1}
+    100%{transform:translateY(12px) rotate(360deg);opacity:.4}
+  }
+  .splash-title{position:relative;z-index:2;margin:18px 0 4px;font-size:28px;letter-spacing:1px}
+  .splash-sub{position:relative;z-index:2;margin:0;opacity:.88;font-size:15px}
+  .bar{position:relative;z-index:2;width:180px;height:6px;background:rgba(255,255,255,.22);border-radius:99px;margin-top:24px;overflow:hidden}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#fde047,#ffffff);border-radius:99px;animation:load 1.6s ease forwards}
+  @keyframes load{from{width:0}to{width:100%}}
+
+  .lock-card,#welcome .box,.modal-box{
+    background:var(--card);color:var(--text);border-radius:22px;padding:22px;
+    width:100%;max-width:400px;box-shadow:0 22px 50px rgba(0,0,0,.28);text-align:left
+  }
+  .lock-card{position:relative;z-index:2;text-align:center}
+  .pin-input{text-align:center;font-size:26px;letter-spacing:12px;font-weight:800}
+
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:18px;
+    padding:16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(15,23,42,.04)
+  }
+  .hero{
+    background:linear-gradient(135deg,#0284c7 0%,#3730a3 60%,#5b21b6 100%);
+    color:#fff;border:0;padding:20px;box-shadow:0 12px 28px rgba(55,48,163,.25)
+  }
+  .hero small{opacity:.9;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat b{font-size:28px;display:block;margin-top:4px}
+  label{font-size:13px;color:var(--muted);display:block;margin-top:10px;font-weight:700}
+  input,select,textarea{
+    width:100%;padding:12px 14px;margin-top:5px;border:1.5px solid var(--border);
+    border-radius:12px;background:var(--bg);color:var(--text);font-size:16px;outline:none;transition:border-color .2s
+  }
+  input:focus,select:focus,textarea:focus{border-color:var(--primary)}
+  .search-row{display:flex;gap:8px;align-items:center}
+  .search-row input{margin-top:0;border-radius:999px;padding-left:16px;background:var(--card);flex:1}
+  .mic-btn{
+    width:46px;height:46px;border-radius:50%;border:1.5px solid var(--border);
+    background:var(--card);color:var(--text);font-size:20px;cursor:pointer;
+    flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s
+  }
+  .mic-btn.listening{background:var(--red);color:#fff;border-color:var(--red);animation:pulseMic 1s infinite}
+  @keyframes pulseMic{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+  .btn{
+    display:block;width:100%;padding:13px;border:0;border-radius:12px;
+    background:linear-gradient(135deg,#4f46e5,#6366f1);color:#fff;font-size:16px;
+    cursor:pointer;margin-top:12px;font-weight:700;transition:transform .12s ease
+  }
+  .btn:active{transform:scale(.98)}
+  .btn.red{background:linear-gradient(135deg,#ef4444,#dc2626)}
+  .btn.green{background:linear-gradient(135deg,#22c55e,#16a34a)}
+  .btn.gold{background:linear-gradient(135deg,#f59e0b,#d97706)}
+  .btn.grey{background:#64748b}
+  .two{display:flex;gap:10px}.two .btn{flex:1}
+
+  .g-chip{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--border);margin-top:10px
+  }
+  .g-chip small{color:var(--muted);display:block;font-size:12px}
+  .gsi-slot{margin-top:10px;min-height:42px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px}
+
+  .cust-row-card{
+    border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-top:10px;
+    background:var(--card);display:flex;justify-content:space-between;align-items:center;gap:10px
+  }
+  .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .item:last-child{border:0}.item small{color:var(--muted);display:block;margin-top:2px;font-size:13px}
+  .amt{font-weight:800;white-space:nowrap;font-size:16px}.amt.up{color:var(--red)}.amt.down{color:var(--green)}
+  .left{display:flex;gap:12px;align-items:center;min-width:0}
+  .avatar{
+    width:50px;height:50px;border-radius:50%;
+    background:linear-gradient(135deg,#4f46e5,#0ea5e9);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:800;
+    flex-shrink:0;overflow:hidden;border:2.5px solid #e0e7ff
+  }
+  .avatar img{width:100%;height:100%;object-fit:cover}
+  .big{width:96px;height:96px;font-size:38px;margin:0 auto 10px}
+  .empty{color:var(--muted);padding:14px 0;text-align:center}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;gap:10px}
+  .row select{width:auto}
+  .found{border:1.5px solid var(--border);border-radius:16px;padding:14px;margin-top:12px;background:var(--bg)}
+
+  .plan-box{
+    border:1.5px solid var(--border);border-radius:16px;padding:14px;margin-top:10px;background:var(--bg)
+  }
+  .plan-box.active-plan{border-color:var(--primary);background:rgba(79,70,229,.06)}
+  .plan-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .price-tag{font-size:18px;font-weight:800;color:var(--primary)}
+  .plan-box ul{margin:8px 0 10px;padding-left:18px;font-size:14px;color:var(--muted)}
+  .plan-box li{margin-bottom:4px}
+
+  #adBanner{
+    position:fixed;left:0;right:0;bottom:64px;z-index:19;
+    background:#fef3c7;color:#78350f;border-top:1px solid #fde68a;
+    padding:7px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px
+  }
+  [data-theme="dark"] #adBanner{background:#29210b;color:#fde68a;border-top-color:#78350f}
+  #adBanner button{
+    background:var(--primary);color:#fff;border:0;border-radius:8px;
+    padding:5px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap
+  }
+
+  nav{
+    position:fixed;bottom:0;left:0;right:0;background:var(--card);
+    border-top:1px solid var(--border);display:flex;z-index:20;padding-bottom:6px;
+    box-shadow:0 -6px 20px rgba(15,23,42,.06)
+  }
+  nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;padding:8px 2px;cursor:pointer}
+  nav button span{display:block;font-size:22px;margin-bottom:2px}
+  nav button.on{color:var(--primary);font-weight:700}
+  .tap{cursor:pointer}.tap:active{opacity:.65}
+
+  #detail{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;display:none;animation:screenIn .25s ease}
+  #detail .top{position:sticky;top:0;background:var(--bg);padding:12px 14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--border)}
+  #detail .top button{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600;cursor:pointer}
+  textarea{min-height:110px;resize:vertical}
+  .kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}
+  #toast{position:fixed;left:50%;bottom:132px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:12px 18px;border-radius:12px;z-index:200;display:none;max-width:90%;text-align:center;font-weight:600}
+  #toast.err{background:var(--red)}
+  #zeroModal,#setPinModal,#feedbackModal,#subModal{position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:150;display:none;align-items:center;justify-content:center;padding:20px;overflow:auto}
+  .del-mini{background:none;border:0;color:var(--red);font-size:18px;cursor:pointer;padding:6px}
+  .photo-box{display:flex;align-items:center;gap:12px;margin-top:8px}
+  .photo-prev{width:68px;height:68px;border-radius:50%;background:var(--bg);border:2px dashed var(--primary);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:26px;flex-shrink:0}
+  .photo-prev img{width:100%;height:100%;object-fit:cover}
+  .stars{display:flex;justify-content:center;gap:8px;margin:10px 0}
+  .star-btn{background:none;border:0;font-size:30px;cursor:pointer;opacity:.35;transition:transform .12s,opacity .12s}
+  .star-btn.active{opacity:1;transform:scale(1.12)}
+  .fb-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--bg)}
+  .fb-item small{color:var(--muted);display:block;font-size:12px}
+
+  .g-signin{background:#fff;color:#1f2937;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:10px}
+  .g-logo{font-weight:900;font-size:19px;background:linear-gradient(90deg,#4285f4 0 50%,#ea4335 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="aura"></div>
+  <div class="coin c1">₹</div>
+  <div class="coin c2">₹</div>
+  <div class="coin c3">₹</div>
+  <div class="coin c4">₹</div>
+  <div class="ledger-badge"><span>d</span><span>h</span></div>
+  <h1 class="splash-title" id="splashName">DUKAAN HISAAB</h1>
+  <p class="splash-sub" data-t="tagline">Digital Ledger • Hisaab ab aasan hai</p>
+  <div class="bar"><i></i></div>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen">
+  <div class="aura"></div>
+  <div class="lock-card">
+    <div style="font-size:44px">🔐</div>
+    <h3 style="margin:6px 0" data-t="lockTitle">App Lock</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 12px" data-t="lockDesc">Aage badhne ke liye apna 4-digit PIN daalein</p>
+    <input id="unlockPin" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') unlockApp()">
+    <button class="btn" onclick="unlockApp()" data-t="unlockBtn">Unlock Karo 🔓</button>
+    <button type="button" class="btn grey" style="margin-top:8px;padding:10px;font-size:13px" onclick="resetForgotPin()" data-t="forgotPinBtn">PIN Bhool gaye? Reset</button>
+  </div>
+</div>
+
+<!-- SET PIN MODAL -->
+<div id="setPinModal">
+  <div class="modal-box">
+    <h3 style="margin-top:0" data-t="setPinTitle">🔐 Naya 4-Digit Lock PIN Set Karein</h3>
+    <p style="color:var(--muted);font-size:14px;margin:0 0 8px" data-t="setPinDesc">Jab bhi app khulega, yeh PIN maanga jayega.</p>
+    <label data-t="enterPinLbl">4 Ank ka PIN likhein</label>
+    <input id="newPinInput" class="pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="1234">
+    <div class="two">
+      <button class="btn green" onclick="saveNewPin()" data-t="savePinBtn">PIN Save Karo</button>
+      <button class="btn grey" onclick="cancelPinModal()" data-t="cancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUBSCRIPTION MODAL -->
+<div id="subModal">
+  <div class="modal-box" style="max-width:440px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3 style="margin:0">👑 Dukaan Hisaab Plans</h3>
+      <button type="button" onclick="closeSubModal()" style="background:none;border:0;font-size:20px;cursor:pointer;color:var(--muted)">✕</button>
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin:6px 0 0">Lambi use ke baad ad-free experience ya Pro features ke liye plan chunein.</p>
+
+    <div class="plan-box" id="planCard-free">
+      <div class="plan-top"><b>Free (With Ads)</b><span class="price-tag">₹0</span></div>
+      <ul><li>Basic Hisaab, Search, Photo & WhatsApp</li><li>Neeche chhota Ad Banner dikhega</li></ul>
+      <button type="button" class="btn grey" style="margin-top:0;padding:10px" onclick="selectPlan('free')">Free Plan Rakhein</button>
+    </div>
+
+    <div class="plan-box" id="planCard-adfree">
+      <div class="plan-top"><b>🚫 Ad-Free Plan</b><span class="price-tag">₹49 / mahina</span></div>
+      <ul><li>Sabhi Ads turant band</li><li>Saaf-suthra distraction-free screen</li></ul>
+      <button type="button" class="btn green" style="margin-top:0;padding:10px" onclick="selectPlan('adfree')">Ad-Free Activate Karo</button>
+    </div>
+
+    <div class="plan-box" id="planCard-pro">
+      <div class="plan-top"><b>👑 Pro / Premium</b><span class="price-tag">₹99 / mahina</span></div>
+      <ul><li>Ad-Free + Unlimited Customer Photos</li><li>Priority Support & Extra Pro Tools</li></ul>
+      <button type="button" class="btn gold" style="margin-top:0;padding:10px" onclick="selectPlan('pro')">Pro Version Activate Karo</button>
+    </div>
+  </div>
+</div>
+
+<!-- FEEDBACK MODAL -->
+<div id="feedbackModal">
+  <div class="modal-box">
+    <h3 style="margin-top:0;text-align:center" id="fbHeading">💬 Aapka Feedback</h3>
+    <p style="color:var(--muted);font-size:14px;text-align:center;margin:4px 0 8px">Aapko app kaisa lag raha hai? Jo bhi sudhar ya baat karni ho likhein.</p>
+    <div class="stars" id="starRow">
+      <button type="button" class="star-btn active" onclick="setRating(1)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(2)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(3)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(4)">⭐</button>
+      <button type="button" class="star-btn active" onclick="setRating(5)">⭐</button>
+    </div>
+    <label data-t="fbNoteLbl">Aapki baat / Feedback</label>
+    <textarea id="fbText" placeholder="Jaise: Naam se dhundhna accha hai, aur kya add hona chahiye..."></textarea>
+    <div class="two">
+      <button class="btn green" onclick="submitFeedback()" data-t="fbSaveBtn">Feedback Save Karo</button>
+      <button class="btn grey" onclick="closeFeedbackModal()" data-t="fbLaterBtn">Baad Mein</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHURUAT MEIN HI (ONBOARDING) -->
+<div id="welcome">
+  <div class="box">
+    <div style="font-size:48px;text-align:center">👋</div>
+    <h2 style="text-align:center" data-t="welcomeTitle">Aapka Swagat Hai</h2>
+    <button type="button" class="btn g-signin" id="gBtnWelcome" onclick="googleSignIn()"><span class="g-logo">G</span> Google se Sign In</button>
+    <small id="gsiWelcomeNote" style="display:block;text-align:center;color:var(--muted);font-size:12px;margin:6px 0 4px"></small>
+    <label data-t="yourName">Apna Naam</label><input id="wName" placeholder="Jaise: Ramesh">
+    <label data-t="yourAge">Aapki Umar</label><input id="wAge" type="number" inputmode="numeric" placeholder="Jaise: 45">
+    <button class="btn" onclick="startApp()" data-t="startBtn">Shuru Karo ➜</button>
+  </div>
+</div>
+
+<!-- 0 AMOUNT POPUP -->
+<div id="zeroModal">
+  <div class="modal-box" style="text-align:center">
+    <div style="font-size:46px">🎉</div>
+    <h3 id="zeroTitle" style="margin:8px 0">Hisaab ₹0 ho gaya!</h3>
+    <p id="zeroDesc" style="color:var(--muted);font-size:15px"></p>
+    <div class="two">
+      <button class="btn red" onclick="confirmZeroDelete()" data-t="yesDelete">Haan, Hata Do</button>
+      <button class="btn grey" onclick="closeZeroModal()" data-t="noKeep">Nahi, Rehne Do</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- HOME -->
+  <section class="tab active" id="home">
+    <div class="head-row">
+      <h2><span data-t="hello">Namaste</span>, <span class="owner">Dukaandaar</span> 👋</h2>
+      <span id="planPill" class="badge-plan tap" onclick="openSubModal()">FREE</span>
+    </div>
+
+    <div style="margin-bottom:14px">
+      <div class="search-row">
+        <input id="homeSearch" oninput="renderHomeSearch()" placeholder="🔍 Naam, mobile ya gaon se customer dhundo...">
+        <button type="button" class="mic-btn" id="micHome" onclick="toggleVoice('homeSearch', this, renderHomeSearch)" title="Bol kar dhundo">🎤</button>
+      </div>
+      <div id="homeSearchResult"></div>
+    </div>
+
+    <div class="card hero">
+      <small data-t="totalDue">Total Due Balance</small>
+      <div class="stat"><b id="hTotal">₹0</b></div>
+    </div>
+
+    <div class="grid">
+      <div class="card stat"><label data-t="totalCust">Kul Customer</label><b id="hCount">0</b></div>
+      <div class="card stat"><label data-t="todayEntry">Aaj ki Entry</label><b id="hToday">0</b></div>
+    </div>
+
+    <div class="card"><b data-t="recentEntry">🕘 Haal ki Entry</b><div id="hRecent"></div></div>
+  </section>
+
+  <!-- CUSTOMER -->
+  <section class="tab" id="customer">
+    <h2 data-t="addCustTitle">➕ Customer Save Karo</h2>
+    <div class="card">
+      <label data-t="custPhoto">Customer ki Photo (Pehchan ke liye)</label>
+      <div class="photo-box">
+        <div class="photo-prev" id="cPhotoPrev">📷</div>
+        <div style="flex:1">
+          <button type="button" class="btn grey" style="margin:0;padding:10px" onclick="$('cPhotoInput').click()" data-t="takePhoto">📸 Photo Khincho / Chuno</button>
+          <input type="file" id="cPhotoInput" accept="image/*" capture="environment" style="display:none" onchange="handlePhoto(event)">
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+        <label style="margin:0" data-t="nameLbl">Naam</label>
+        <button type="button" class="mic-btn" style="width:36px;height:36px;font-size:16px" onclick="toggleVoice('cName', this)">🎤</button>
+      </div>
+      <input id="cName">
+      <label data-t="addrLbl">Address / Gaon</label><input id="cAddr">
+      <label data-t="amtLbl">Amount ₹</label><input id="cAmt" type="number" step="0.01" inputmode="decimal">
+      <label data-t="dateLbl">Date</label><input id="cDate" type="date">
+      <label data-t="phoneLbl">Phone (10 digit)</label><input id="cPhone" inputmode="numeric" maxlength="10">
+      <button class="btn" onclick="saveCustomer()" data-t="saveBtn">💾 Save Karo</button>
+    </div>
+
+    <h2 data-t="findCustTitle">🔍 Customer Dhundo (Naam ya Number)</h2>
+    <div class="card">
+      <label data-t="searchLbl">Naam ya Phone Number likho</label>
+      <div class="search-row">
+        <input id="fNum" oninput="findCustomer()" placeholder="Naam ya number likhte hi dikhega...">
+        <button type="button" class="mic-btn" onclick="toggleVoice('fNum', this, findCustomer)" title="Bol kar dhundo">🎤</button>
+      </div>
+      <div id="fResult"></div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section class="tab" id="history">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h2 data-t="histTitle">🕘 History</h2>
+      <button class="btn red" style="width:auto;padding:8px 12px;margin:0;font-size:13px" onclick="clearAllHistory()" data-t="clearHist">🗑️ History Saaf Karo</button>
+    </div>
+    <div class="card" style="margin-top:10px"><input id="hSearch" placeholder="🔍 Naam ya phone se filter" oninput="renderHistory()"></div>
+    <div class="card" id="hList"></div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="tab" id="profile">
+    <h2 data-t="profTitle">👤 Profile</h2>
+    <div class="card" style="text-align:center">
+      <div class="avatar big" id="pAv">D</div>
+      <b class="owner" style="font-size:20px">Dukaandaar</b><br><small id="pInfo" style="color:var(--muted)"></small>
+      <div id="googleAccountStatus" class="g-chip" style="text-align:left">
+        <div>
+          <b id="gStatusTitle">Google Account: Not Connected</b>
+          <small id="gStatusSub">Google Sign-In ke saath Drive Backup taiyar hai</small>
+        </div>
+      </div>
+      <div id="gProfileIn"><button type="button" class="btn g-signin" onclick="googleSignIn()"><span class="g-logo">G</span> Google se Sign In</button></div>
+      <div id="gProfileOut" style="display:none">
+        <div class="two">
+          <button type="button" class="btn green" onclick="cloudSyncNow(false)">☁️ Abhi Cloud Backup</button>
+          <button type="button" class="btn grey" onclick="cloudRestoreNow()">☁️ Cloud se Wapas Lao</button>
+        </div>
+        <button type="button" class="btn red" style="padding:9px;font-size:14px" onclick="googleSignOut()">Sign Out</button>
+      </div>
+    </div>
+    <div class="card">
+      <label data-t="nameLbl">Naam</label><input id="pName">
+      <label data-t="yourAge">Umar</label><input id="pAge" type="number">
+      <label data-t="shopName">Dukaan / Business ka Naam</label><input id="pShop">
+      <button class="btn" onclick="saveProfile()" data-t="saveProf">Profile Save Karo</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="tab" id="settings">
+    <h2 data-t="setTitle">⚙️ Settings</h2>
+
+    <div class="card">
+      <b>📄 Account JSON File</b>
+      <p style="color:var(--muted);font-size:13px;margin:6px 0 0">Apna poora account data JSON file mein save karein aur wapas load karein.</p>
+      <div class="two">
+        <button type="button" class="btn green" onclick="downloadAccountJson()">📄 Account JSON Save</button>
+        <button type="button" class="btn grey" onclick="$('acctJsonInput').click()">📥 JSON Load Karo</button>
+      </div>
+      <input type="file" id="acctJsonInput" accept=".json,application/json" style="display:none" onchange="loadAccountJson(event)">
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b>👑 Subscription & Plans</b>
+        <span id="setPlanBadge" class="badge-plan">FREE</span>
+      </div>
+      <p id="subStatusText" style="color:var(--muted);font-size:14px;margin:6px 0 0">Abhi Free Plan active hai. Ads hatane ya Pro lene ke liye plans dekhein.</p>
+      <button type="button" class="btn gold" onclick="openSubModal()">✨ Ad-Free / Pro Subscription Dekhein</button>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <span data-t="appLockLbl">🔐 App Lock (PIN)</span>
+        <input type="checkbox" id="sLock" style="width:auto;transform:scale(1.25)" onchange="toggleAppLock()">
+      </div>
+      <div id="changePinRow" style="display:none;padding-bottom:8px">
+        <button type="button" class="btn grey" style="margin-top:4px;padding:9px;font-size:14px" onclick="openSetPinModal()" data-t="changePinBtn">🔑 PIN Badlein</button>
+      </div>
+      <div class="row">
+        <span data-t="langLbl">🌐 Bhasha / Language</span>
+        <select id="sLang" onchange="saveSettings()">
+          <option value="hin">Hinglish (English)</option>
+          <option value="hi">हिन्दी (Hindi)</option>
+        </select>
+      </div>
+      <div class="row"><span data-t="themeLbl">🎨 Theme</span><select id="sTheme" onchange="saveSettings()"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div class="row"><span data-t="fontLbl">🔠 Akshar</span><select id="sFont" onchange="saveSettings()"><option value="14px">Chhota</option><option value="16px">Normal</option><option value="19px">Bada</option></select></div>
+      <div class="row"><span data-t="splashLbl">✨ Khulte time animation</span><input type="checkbox" id="sSplash" style="width:auto" onchange="saveSettings()"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b data-t="savedFbTitle">💬 Saved Feedbacks</b>
+        <button type="button" class="btn" style="width:auto;padding:7px 12px;margin:0;font-size:13px" onclick="openFeedbackModal('Manual')" data-t="giveFbBtn">+ Feedback Dein</button>
+      </div>
+      <div id="fbList"></div>
+    </div>
+
+    <div class="card">
+      <b data-t="backupTitle">💾 Backup</b>
+      <p style="color:var(--muted);font-size:14px" data-t="backupDesc">Data isi phone me save hota hai. Kabhi kabhi backup zaroor lo.</p>
+      <div class="two"><button class="btn grey" onclick="exportData()" data-t="takeBackup">Backup Lo</button><button class="btn grey" onclick="$('impFile').click()" data-t="restoreBackup">Wapas Lao</button></div>
+      <input type="file" id="impFile" accept=".json" style="display:none" onchange="importData(event)">
+    </div>
+  </section>
+</div>
+
+<div id="adBanner">
+  <span>📢 <b>Ad:</b> Lambi use par ads hatane ke liye <b>Ad-Free</b> ya <b>Pro</b> lein.</span>
+  <button type="button" onclick="openSubModal()">Upgrade</button>
+</div>
+
+<nav>
+  <button id="n-home" onclick="showTab('home')"><span>🏠</span><b data-t="navHome">Home</b></button>
+  <button id="n-customer" onclick="showTab('customer')"><span>➕</span><b data-t="navCust">Customer</b></button>
+  <button id="n-history" onclick="showTab('history')"><span>🕘</span><b data-t="navHist">History</b></button>
+  <button id="n-profile" onclick="showTab('profile')"><span>👤</span><b data-t="navProf">Profile</b></button>
+  <button id="n-settings" onclick="showTab('settings')"><span>⚙️</span><b data-t="navSet">Settings</b></button>
+</nav>
+
+<div id="detail"><div class="wrap">
+  <div class="top">
+    <button onclick="closeDetail()" data-t="backBtn">← Wapas</button>
+    <b data-t="custDetail">Customer Detail</b>
+    <button style="color:var(--red);border-color:var(--red)" onclick="deleteCurrentCustomer()">🗑️</button>
+  </div>
+  <div class="card" style="text-align:center">
+    <div class="avatar big" id="dAv">A</div>
+    <b id="dName" style="font-size:20px"></b>
+    <div class="amt up" id="dAmt" style="font-size:30px;margin-top:6px"></div>
+    <small id="dDays" style="color:var(--muted)"></small>
+  </div>
+  <div class="card">
+    <div class="kv"><span data-t="phoneKV">📞 Phone</span><span id="dPhone"></span></div>
+    <div class="kv"><span data-t="addrKV">📍 Address</span><span id="dAddr"></span></div>
+    <div class="kv"><span data-t="dateKV">📅 Aakhri date</span><span id="dDate"></span></div>
+    <div class="two">
+      <button class="btn green" onclick="sendWA()" data-t="waBtn">WhatsApp par Bhejo</button>
+      <button class="btn grey" onclick="callCust()" data-t="callBtn">📞 Call Karo</button>
+    </div>
+  </div>
+  <div class="card">
+    <b data-t="moneyBoxTitle">💰 Paisa Jodo / Ghatao</b>
+    <input id="dCh" type="number" step="0.01" inputmode="decimal" placeholder="Amount ₹">
+    <div class="two">
+      <button class="btn red" onclick="detailChange('+')" data-t="addDueBtn">＋ Udhaar Badhao</button>
+      <button class="btn green" onclick="detailChange('-')" data-t="gotMoneyBtn">－ Paisa Mila</button>
+    </div>
+  </div>
+  <div class="card"><b data-t="custHistTitle">🕘 Is customer ki History</b><div id="dHist"></div></div>
+  <div class="card" id="dMsgBox">
+    <b data-t="sendMsgTitle">💬 Payment ka Message Bhejo</b>
+    <label data-t="msgStyle">Message ka tareeka</label>
+    <select id="dTpl" onchange="buildMsg()">
+      <option value="hi">हिन्दी (aaram se yaad dilao)</option>
+      <option value="hin">Hinglish</option>
+      <option value="late">हिन्दी (bahut din ho gaye)</option>
+    </select>
+    <textarea id="dMsg"></textarea>
+    <div class="two">
+      <button class="btn green" onclick="sendWA()" data-t="waBtn">WhatsApp par Bhejo</button>
+      <button class="btn" onclick="sendSMS()" data-t="smsBtn">SMS Bhejo</button>
+    </div>
+  </div>
+  <div class="card empty" id="dClear" style="display:none" data-t="allClear">✅ Is customer ka koi paisa baaki nahi hai</div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const SERVER = false;
+const GOOGLE_CLIENT_ID = '732883758693-ov9keknaqhpirfesrjhqjpjq5b03eijl.apps.googleusercontent.com';
+
+const $ = id => document.getElementById(id);
+function load(k, d){ try{ return JSON.parse(localStorage.getItem(k)) || d; }catch(e){ return d; } }
+function store(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ toast('Storage full ho gaya, kuch purani history delete karein', false); } }
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function today(){ const d = new Date(); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear(); }
+function money(n){ return '₹' + Number(n).toLocaleString('en-IN'); }
+let tt; function toast(m, ok=true){ const t=$('toast'); t.textContent=m; t.className = ok?'':'err'; t.style.display='block'; clearTimeout(tt); tt=setTimeout(()=>t.style.display='none', 2600); }
+
+/* ---------------- GOOGLE SIGN-IN + GOOGLE DRIVE CLOUD BACKUP ---------------- */
+const GOOGLE_SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.appdata';
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const CLOUD_FILE = 'dukaan-hisaab-backup.json';
+let gToken = null, gTokenExp = 0, gTokenClient = null, gPending = null;
+let cloudTimer = null, cloudBusy = false, cloudState = 'idle';
+
+function getGoogleAuth(){ return load('dh_google_auth', null); }
+function setGoogleAuth(v){ if(v) store('dh_google_auth', v); else localStorage.removeItem('dh_google_auth'); }
+
+function hasGsiClient(){
+  return !!(window.google && window.google.accounts && window.google.accounts.oauth2);
+}
+
+function ensureTokenClient(){
+  if(!hasGsiClient() || !GOOGLE_CLIENT_ID) return null;
+  if(!gTokenClient){
+    gTokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: GOOGLE_SCOPES,
+      callback: async resp => {
+        if(!resp || resp.error){
+          const fn = gPending && gPending.onError;
+          gPending = null;
+          if(fn) fn(resp && resp.error);
+          else toast('Google Sign-In cancel ya fail ho gaya', false);
+          return;
+        }
+        gToken = resp.access_token;
+        gTokenExp = Date.now() + ((resp.expires_in || 3600) - 60) * 1000;
+        const fn = gPending && gPending.onSuccess;
+        gPending = null;
+        if(fn) await fn(gToken);
+      }
+    });
+  }
+  return gTokenClient;
+}
+
+function requestGoogleToken(promptType, onSuccess, onError){
+  const client = ensureTokenClient();
+  if(!client){
+    toast('Google Sign-In load ho raha hai, thoda ruk kar try karein', false);
+    if(onError) onError('no_client');
+    return;
+  }
+  if(gToken && Date.now() < gTokenExp && !promptType){
+    onSuccess(gToken);
+    return;
+  }
+  gPending = { onSuccess, onError };
+  client.requestAccessToken({ prompt: promptType || '' });
+}
+
+async function fetchGoogleUserInfo(token){
+  const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: 'Bearer ' + token }
+  });
+  if(!res.ok) throw new Error('userinfo_failed');
+  return await res.json();
+}
+
+function applyGoogleUser(info, restoreFromCloud){
+  const auth = {
+    name: info.name || info.email || 'Google User',
+    email: info.email || '',
+    picture: info.picture || '',
+    sub: info.sub || '',
+    signedInAt: new Date().toISOString()
+  };
+  setGoogleAuth(auth);
+  if(auth.name){
+    user.name = auth.name;
+    store('dh_user', user);
+  }
+  renderProfile();
+  renderHome();
+  toast('Google Sign-In safal: ' + auth.name);
+  if(restoreFromCloud){
+    cloudRestoreNow(true).catch(()=>{});
+  } else {
+    cloudSyncNow(true).catch(()=>{});
+  }
+}
+
+function googleSignIn(){
+  requestGoogleToken('consent', async token => {
+    try{
+      const info = await fetchGoogleUserInfo(token);
+      applyGoogleUser(info, true);
+    }catch(e){
+      toast('Google profile nahi mil payi', false);
+    }
+  });
+}
+
+function googleSignOut(){
+  const tok = gToken;
+  gToken = null; gTokenExp = 0; gPending = null;
+  if(tok && window.google && window.google.accounts && window.google.accounts.oauth2){
+    try{ window.google.accounts.oauth2.revoke(tok, ()=>{}); }catch(e){}
+  }
+  setGoogleAuth(null);
+  cloudState = 'idle';
+  renderProfile();
+  toast('Google Account se Sign Out ho gaya');
+}
+
+function buildBackupPayload(){
+  return {
+    app: 'Dukaan Hisaab Pro',
+    exportedAt: new Date().toISOString(),
+    user,
+    customers,
+    history,
+    feedbacks,
+    plan,
+    settings
+  };
+}
+
+function applyBackupPayload(data){
+  if(!data || typeof data !== 'object') return false;
+  if(data.user && data.user.name){ user = data.user; store('dh_user', user); }
+  if(Array.isArray(data.customers)){ customers = data.customers; store('dh_cust', customers); }
+  if(Array.isArray(data.history)){ history = data.history; store('dh_hist', history); }
+  if(Array.isArray(data.feedbacks)){ feedbacks = data.feedbacks; store('dh_fb', feedbacks); }
+  if(data.plan){ plan = data.plan; store('dh_plan', plan); }
+  if(data.settings){ settings = { ...settings, ...data.settings }; store('dh_set', settings); }
+  applySettings();
+  renderAll();
+  return true;
+}
+
+async function driveFindBackupFile(token){
+  const q = encodeURIComponent("name='" + CLOUD_FILE + "' and trashed=false");
+  const url = 'https://www.googleapis.com/drive/v3/files?spaces=appDataFolder&q=' + q + '&fields=files(id,name,modifiedTime)';
+  const res = await fetch(url, { headers: { Authorization: 'Bearer ' + token } });
+  if(!res.ok) throw new Error('drive_list_failed');
+  const json = await res.json();
+  return (json.files && json.files[0]) || null;
+}
+
+async function driveUploadBackup(token, payload){
+  const existing = await driveFindBackupFile(token);
+  const bodyStr = JSON.stringify(payload);
+  if(existing){
+    const res = await fetch('https://www.googleapis.com/upload/drive/v3/files/' + existing.id + '?uploadType=media', {
+      method: 'PATCH',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'application/json'
+      },
+      body: bodyStr
+    });
+    if(!res.ok) throw new Error('drive_patch_failed');
+  } else {
+    const boundary = 'dh_boundary_' + Date.now();
+    const metadata = JSON.stringify({ name: CLOUD_FILE, parents: ['appDataFolder'] });
+    const multipart =
+      '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + metadata + '\r\n' +
+      '--' + boundary + '\r\nContent-Type: application/json\r\n\r\n' + bodyStr + '\r\n' +
+      '--' + boundary + '--';
+    const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+      method: 'POST',
+      headers: {
+        Authorization: 'Bearer ' + token,
+        'Content-Type': 'multipart/related; boundary=' + boundary
+      },
+      body: multipart
+    });
+    if(!res.ok) throw new Error('drive_create_failed');
+  }
+}
+
+function cloudSyncNow(silent){
+  if(!getGoogleAuth()) return Promise.resolve();
+  if(cloudBusy) return Promise.resolve();
+  cloudBusy = true;
+  cloudState = 'syncing';
+  renderProfile();
+  return new Promise(resolve => {
+    requestGoogleToken('', async token => {
+      try{
+        await driveUploadBackup(token, buildBackupPayload());
+        cloudState = 'synced';
+        if(!silent) toast('Google Drive mein Cloud Backup save ho gaya ☁️');
+      }catch(e){
+        cloudState = 'error';
+        if(!silent) toast('Cloud Backup mein dikkat aayi', false);
+      }finally{
+        cloudBusy = false;
+        renderProfile();
+        resolve();
+      }
+    }, () => {
+      cloudBusy = false;
+      cloudState = 'idle';
+      renderProfile();
+      resolve();
+    });
+  });
+}
+
+function cloudRestoreNow(silent){
+  if(!getGoogleAuth()){
+    toast('Pehle Google se Sign In karein', false);
+    return Promise.resolve();
+  }
+  return new Promise(resolve => {
+    requestGoogleToken('', async token => {
+      try{
+        const file = await driveFindBackupFile(token);
+        if(!file){
+          if(!silent) toast('Google Drive mein koi backup file nahi mili', false);
+          resolve();
+          return;
+        }
+        const res = await fetch('https://www.googleapis.com/drive/v3/files/' + file.id + '?alt=media', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        if(!res.ok) throw new Error('drive_download_failed');
+        const data = await res.json();
+        if(applyBackupPayload(data)){
+          cloudState = 'synced';
+          renderProfile();
+          toast('Cloud se data wapas aa gaya ☁️');
+        }
+      }catch(e){
+        if(!silent) toast('Cloud se data laane mein dikkat aayi', false);
+      }finally{
+        resolve();
+      }
+    }, () => resolve());
+  });
+}
+
+function scheduleCloudSync(){
+  if(!getGoogleAuth()) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(() => { cloudSyncNow(true); }, 1200);
+}
+
+/* ---------------- LANGUAGE DICTIONARY (HINGLISH + HINDI) ---------------- */
+const I18N = {
+  hin: {
+    tagline: 'Digital Ledger • Hisaab ab aasan hai',
+    lockTitle: 'App Lock',
+    lockDesc: 'Aage badhne ke liye apna 4-digit PIN daalein',
+    unlockBtn: 'Unlock Karo 🔓',
+    forgotPinBtn: 'PIN Bhool gaye? Reset',
+    setPinTitle: '🔐 Naya 4-Digit Lock PIN Set Karein',
+    setPinDesc: 'Jab bhi app khulega, yeh PIN maanga jayega.',
+    enterPinLbl: '4 Ank ka PIN likhein',
+    savePinBtn: 'PIN Save Karo',
+    cancelBtn: 'Cancel',
+    welcomeTitle: 'Aapka Swagat Hai',
+    yourName: 'Apna Naam',
+    yourAge: 'Aapki Umar',
+    startBtn: 'Shuru Karo ➜',
+    yesDelete: 'Haan, Hata Do',
+    noKeep: 'Nahi, Rehne Do',
+    hello: 'Namaste',
+    totalDue: 'Total Due Balance',
+    totalCust: 'Kul Customer',
+    todayEntry: 'Aaj ki Entry',
+    recentEntry: '🕘 Haal ki Entry',
+    addCustTitle: '➕ Customer Save Karo',
+    custPhoto: 'Customer ki Photo (Pehchan ke liye)',
+    takePhoto: '📸 Photo Khincho / Chuno',
+    nameLbl: 'Naam',
+    addrLbl: 'Address / Gaon',
+    amtLbl: 'Amount ₹',
+    dateLbl: 'Date',
+    phoneLbl: 'Phone (10 digit)',
+    saveBtn: '💾 Save Karo',
+    findCustTitle: '🔍 Customer Dhundo (Naam ya Number)',
+    searchLbl: 'Naam ya Phone Number likho',
+    histTitle: '🕘 History',
+    clearHist: '🗑️ History Saaf Karo',
+    profTitle: '👤 Profile',
+    shopName: 'Dukaan / Business ka Naam',
+    saveProf: 'Profile Save Karo',
+    setTitle: '⚙️ Settings',
+    appLockLbl: '🔐 App Lock (PIN)',
+    changePinBtn: '🔑 PIN Badlein',
+    langLbl: '🌐 Bhasha / Language',
+    themeLbl: '🎨 Theme',
+    fontLbl: '🔠 Akshar',
+    splashLbl: '✨ Khulte time animation',
+    savedFbTitle: '💬 Saved Feedbacks',
+    giveFbBtn: '+ Feedback Dein',
+    fbNoteLbl: 'Aapki baat / Feedback',
+    fbSaveBtn: 'Feedback Save Karo',
+    fbLaterBtn: 'Baad Mein',
+    backupTitle: '💾 Backup',
+    backupDesc: 'Data isi phone me save hota hai. Kabhi kabhi backup zaroor lo.',
+    takeBackup: 'Backup Lo',
+    restoreBackup: 'Wapas Lao',
+    navHome: 'Home', navCust: 'Customer', navHist: 'History', navProf: 'Profile', navSet: 'Settings',
+    backBtn: '← Wapas', custDetail: 'Customer Detail',
+    phoneKV: '📞 Phone', addrKV: '📍 Address', dateKV: '📅 Aakhri date',
+    waBtn: 'WhatsApp par Bhejo', callBtn: '📞 Call Karo',
+    moneyBoxTitle: '💰 Paisa Jodo / Ghatao',
+    addDueBtn: '＋ Udhaar Badhao', gotMoneyBtn: '－ Paisa Mila',
+    custHistTitle: '🕘 Is customer ki History',
+    sendMsgTitle: '💬 Payment ka Message Bhejo',
+    msgStyle: 'Message ka tareeka', smsBtn: 'SMS Bhejo',
+    allClear: '✅ Is customer ka koi paisa baaki nahi hai',
+    searchPh: '🔍 Naam, mobile ya gaon se customer dhundo...',
+    findPh: 'Naam ya number likhte hi dikhega...'
+  },
+  hi: {
+    tagline: 'डिजिटल खाता • हिसाब अब आसान है',
+    lockTitle: 'ऐप लॉक',
+    lockDesc: 'आगे बढ़ने के लिए अपना 4-अंकों का पिन डालें',
+    unlockBtn: 'अनलॉक करें 🔓',
+    forgotPinBtn: 'पिन भूल गए? रीसेट करें',
+    setPinTitle: '🔐 नया 4-अंकों का लॉक पिन सेट करें',
+    setPinDesc: 'जब भी ऐप खुलेगा, यह पिन माँगा जाएगा।',
+    enterPinLbl: '4 अंक का पिन लिखें',
+    savePinBtn: 'पिन सेव करें',
+    cancelBtn: 'रद्द करें',
+    welcomeTitle: 'आपका स्वागत है',
+    yourName: 'अपना नाम',
+    yourAge: 'आपकी उम्र',
+    startBtn: 'शुरू करें ➜',
+    yesDelete: 'हाँ, हटा दें',
+    noKeep: 'नहीं, रहने दें',
+    hello: 'नमस्ते',
+    totalDue: 'कुल बकाया राशि',
+    totalCust: 'कुल ग्राहक',
+    todayEntry: 'आज की एंट्री',
+    recentEntry: '🕘 हाल की एंट्री',
+    addCustTitle: '➕ ग्राहक सेव करें',
+    custPhoto: 'ग्राहक की फोटो (पहचान के लिए)',
+    takePhoto: '📸 फोटो खींचें / चुनें',
+    nameLbl: 'नाम',
+    addrLbl: 'पता / गाँव',
+    amtLbl: 'रकम ₹',
+    dateLbl: 'तारीख',
+    phoneLbl: 'फ़ोन नंबर (10 अंक)',
+    saveBtn: '💾 सेव करें',
+    findCustTitle: '🔍 ग्राहक खोजें (नाम या नंबर)',
+    searchLbl: 'नाम या फ़ोन नंबर लिखें',
+    histTitle: '🕘 हिस्ट्री',
+    clearHist: '🗑️ हिस्ट्री साफ़ करें',
+    profTitle: '👤 प्रोफ़ाइल',
+    shopName: 'दुकान / व्यापार का नाम',
+    saveProf: 'प्रोफ़ाइल सेव करें',
+    setTitle: '⚙️ सेटिंग्स',
+    appLockLbl: '🔐 ऐप लॉक (पिन)',
+    changePinBtn: '🔑 पिन बदलें',
+    langLbl: '🌐 भाषा / Language',
+    themeLbl: '🎨 थीम',
+    fontLbl: '🔠 अक्षर का आकार',
+    splashLbl: '✨ खुलते समय एनीमेशन',
+    savedFbTitle: '💬 सेव किए गए फ़ीडबैक',
+    giveFbBtn: '+ फ़ीडबैक दें',
+    fbNoteLbl: 'आपकी बात / फ़ीडबैक',
+    fbSaveBtn: 'फ़ीडबैक सेव करें',
+    fbLaterBtn: 'बाद में',
+    backupTitle: '💾 बैकअप',
+    backupDesc: 'डेटा इसी फ़ोन में सेव होता है। समय-समय पर बैकअप ज़रूर लें।',
+    takeBackup: 'बैकअप लें',
+    restoreBackup: 'वापस लाएँ',
+    navHome: 'होम', navCust: 'ग्राहक', navHist: 'हिस्ट्री', navProf: 'प्रोफ़ाइल', navSet: 'सेटिंग्स',
+    backBtn: '← वापस', custDetail: 'ग्राहक विवरण',
+    phoneKV: '📞 फ़ोन', addrKV: '📍 पता', dateKV: '📅 आख़िरी तारीख',
+    waBtn: 'WhatsApp पर भेजें', callBtn: '📞 कॉल करें',
+    moneyBoxTitle: '💰 पैसा जोड़ें / घटाएँ',
+    addDueBtn: '＋ उधार बढ़ाएँ', gotMoneyBtn: '－ पैसा मिला',
+    custHistTitle: '🕘 इस ग्राहक की हिस्ट्री',
+    sendMsgTitle: '💬 भुगतान का संदेश भेजें',
+    msgStyle: 'संदेश का तरीका', smsBtn: 'SMS भेजें',
+    allClear: '✅ इस ग्राहक का कोई पैसा बकाया नहीं है',
+    searchPh: '🔍 नाम, मोबाइल या गाँव से ग्राहक खोजें...',
+    findPh: 'नाम या नंबर लिखते ही दिखेगा...'
+  }
+};
+
+function applyLanguage(){
+  const lang = (settings && settings.lang === 'hi') ? 'hi' : 'hin';
+  document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
+  const dict = I18N[lang];
+  document.querySelectorAll('[data-t]').forEach(el => {
+    const k = el.getAttribute('data-t');
+    if(dict[k]) el.textContent = dict[k];
+  });
+  if($('homeSearch')) $('homeSearch').placeholder = dict.searchPh;
+  if($('fNum')) $('fNum').placeholder = dict.findPh;
+}
+
+/* ---------------- STATE ---------------- */
+let user = load('dh_user', null);
+let customers = load('dh_cust', []);
+let history = load('dh_hist', []);
+let feedbacks = load('dh_fb', []);
+let plan = load('dh_plan', 'free');
+let settings = Object.assign({theme:'auto',font:'16px',splash:true,lock:false,pin:'',lang:'hin'}, load('dh_set', {}));
+let activeId = null, pendingZeroId = null, tempPhoto = '', currentRating = 5, fbTriggerSource = 'Manual', isUnlocked = false;
+let activeRec = null, activeMicBtn = null;
+
+/* ---------------- VOICE INPUT (SPEECH TO TEXT) ---------------- */
+function toggleVoice(inputId, btn, onDone){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){
+    toast('Is browser me voice typing support nahi hai, Chrome use karein', false);
+    return;
+  }
+  if(activeRec){
+    try{ activeRec.stop(); }catch(e){}
+    return;
+  }
+  const rec = new SR();
+  rec.lang = (settings.lang === 'hi') ? 'hi-IN' : 'en-IN';
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+  activeRec = rec;
+  activeMicBtn = btn;
+  if(btn) btn.classList.add('listening');
+  toast('🎤 Boliye... sun raha hoon');
+
+  rec.onresult = e => {
+    const spoken = (e.results[0] && e.results[0][0] && e.results[0][0].transcript) ? e.results[0][0].transcript.trim() : '';
+    if(spoken && $(inputId)){
+      $(inputId).value = spoken.replace(/[।.]+$/,'');
+      if(typeof onDone === 'function') onDone();
+      toast('Suna gaya: "' + $(inputId).value + '"');
+    }
+  };
+  rec.onerror = () => {
+    toast('Aawaz saaf nahi aayi, dobara try karein', false);
+  };
+  rec.onend = () => {
+    if(activeMicBtn) activeMicBtn.classList.remove('listening');
+    activeRec = null;
+    activeMicBtn = null;
+  };
+  try{ rec.start(); }catch(e){
+    if(btn) btn.classList.remove('listening');
+    activeRec = null; activeMicBtn = null;
+  }
+}
+
+/* ---------------- ACCOUNT JSON SAVE / LOAD ---------------- */
+function downloadAccountJson(){
+  const payload = buildBackupPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  const safeName = ((user && user.name) ? user.name : 'account').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  a.download = 'dukaan-hisaab-' + safeName + '-' + today().replace(/\//g,'-') + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast('Account JSON file download ho gayi 📄');
+}
+
+function loadAccountJson(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(applyBackupPayload(d)){
+        toast('Account JSON data load ho gaya ✅');
+        scheduleCloudSync();
+      } else {
+        toast('Sahi Account JSON file chunein', false);
+      }
+    }catch(err){ toast('JSON file kharab hai', false); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+}
+
+/* ---------------- SUBSCRIPTION & ADS ---------------- */
+function renderPlanUI(){
+  const pill = $('planPill');
+  const setBadge = $('setPlanBadge');
+  const subText = $('subStatusText');
+  const adBanner = $('adBanner');
+
+  ['free','adfree','pro'].forEach(p => {
+    const card = $('planCard-' + p);
+    if(card) card.classList.toggle('active-plan', plan === p);
+  });
+
+  if(plan === 'pro'){
+    if(pill){ pill.textContent = '👑 PRO'; pill.className = 'badge-plan pro tap'; }
+    if(setBadge){ setBadge.textContent = '👑 PRO'; setBadge.className = 'badge-plan pro'; }
+    if(subText) subText.textContent = 'Aapka Pro Plan active hai — koi ads nahi aur sabhi Pro features khule hain.';
+    if(adBanner) adBanner.style.display = 'none';
+  } else if(plan === 'adfree'){
+    if(pill){ pill.textContent = '🚫 AD-FREE'; pill.className = 'badge-plan adfree tap'; }
+    if(setBadge){ setBadge.textContent = '🚫 AD-FREE'; setBadge.className = 'badge-plan adfree'; }
+    if(subText) subText.textContent = 'Aapka Ad-Free Plan active hai — sabhi ads band hain.';
+    if(adBanner) adBanner.style.display = 'none';
+  } else {
+    plan = 'free';
+    if(pill){ pill.textContent = 'FREE'; pill.className = 'badge-plan tap'; }
+    if(setBadge){ setBadge.textContent = 'FREE'; setBadge.className = 'badge-plan'; }
+    if(subText) subText.textContent = 'Abhi Free Plan active hai. Lambi use par ads hatane ke liye Ad-Free ya Pro chunein.';
+    if(adBanner) adBanner.style.display = 'flex';
+  }
+}
+
+function openSubModal(){ renderPlanUI(); $('subModal').style.display = 'flex'; }
+function closeSubModal(){ $('subModal').style.display = 'none'; }
+function selectPlan(chosen){
+  plan = chosen;
+  store('dh_plan', plan);
+  renderPlanUI();
+  closeSubModal();
+  scheduleCloudSync();
+  if(chosen === 'pro') toast('👑 Pro Version activate ho gaya!');
+  else if(chosen === 'adfree') toast('🚫 Ad-Free Plan activate ho gaya!');
+  else toast('Free Plan set ho gaya');
+}
+
+/* ---------------- FEEDBACK SYSTEM ---------------- */
+function setRating(n){
+  currentRating = n;
+  document.querySelectorAll('#starRow .star-btn').forEach((b, idx) => {
+    b.classList.toggle('active', idx < n);
+  });
+}
+
+function openFeedbackModal(source){
+  fbTriggerSource = source || 'Manual';
+  setRating(5);
+  $('fbText').value = '';
+  $('fbHeading').textContent = source === 'Auto3Min'
+    ? '💬 3 Minute Use Ke Baad Aapka Feedback'
+    : '💬 Aapka Feedback';
+  $('feedbackModal').style.display = 'flex';
+}
+
+function closeFeedbackModal(){ $('feedbackModal').style.display = 'none'; }
+
+function submitFeedback(){
+  const note = $('fbText').value.trim();
+  if(!note){ toast('Kripya apna feedback likhein', false); return; }
+  feedbacks.unshift({
+    id: Date.now(),
+    rating: currentRating,
+    note,
+    source: fbTriggerSource,
+    date: today()
+  });
+  store('dh_fb', feedbacks);
+  closeFeedbackModal();
+  renderFeedbacks();
+  scheduleCloudSync();
+  toast('Aapka feedback save ho gaya, dhanyawad! 🙏');
+}
+
+function renderFeedbacks(){
+  const box = $('fbList');
+  if(!box) return;
+  if(!feedbacks.length){
+    box.innerHTML = '<div class="empty" style="padding:10px 0;font-size:13px">Abhi koi feedback save nahi hai</div>';
+    return;
+  }
+  box.innerHTML = feedbacks.map(f =>
+    '<div class="fb-item">' +
+      '<div><b>' + '⭐'.repeat(f.rating || 5) + '</b> <span style="font-size:12px;color:var(--muted)">• ' + esc(f.date) + '</span></div>' +
+      '<div style="margin-top:4px;font-size:14px">' + esc(f.note) + '</div>' +
+    '</div>'
+  ).join('');
+}
+
+function scheduleAutoFeedback(){
+  if(sessionStorage.getItem('dh_fb_3m_shown')) return;
+  setTimeout(() => {
+    if(!sessionStorage.getItem('dh_fb_3m_shown') && user){
+      sessionStorage.setItem('dh_fb_3m_shown', '1');
+      openFeedbackModal('Auto3Min');
+    }
+  }, 180000);
+}
+
+/* ---------------- APP LOCK (PIN) ---------------- */
+function checkLockOnStart(){
+  if(settings.lock && settings.pin && !isUnlocked){
+    $('lockScreen').style.display = 'flex';
+    $('unlockPin').value = '';
+    setTimeout(() => $('unlockPin').focus(), 120);
+    return true;
+  }
+  $('lockScreen').style.display = 'none';
+  return false;
+}
+
+function unlockApp(){
+  const entered = $('unlockPin').value.trim();
+  if(entered === settings.pin){
+    isUnlocked = true;
+    $('lockScreen').style.display = 'none';
+    toast('App unlock ho gaya 🔓');
+    afterAuthGate();
+  } else {
+    toast('Galat PIN! Dobara try karein', false);
+    $('unlockPin').value = '';
+    $('unlockPin').focus();
+  }
+}
+
+function resetForgotPin(){
+  if(!confirm('PIN reset karne par App Lock band ho jayega. Aage badhein?')) return;
+  settings.lock = false;
+  settings.pin = '';
+  isUnlocked = true;
+  store('dh_set', settings);
+  $('sLock').checked = false;
+  $('changePinRow').style.display = 'none';
+  $('lockScreen').style.display = 'none';
+  scheduleCloudSync();
+  toast('App Lock reset ho gaya');
+  afterAuthGate();
+}
+
+function toggleAppLock(){
+  const wantLock = $('sLock').checked;
+  if(wantLock){
+    if(!settings.pin){
+      openSetPinModal();
+    } else {
+      settings.lock = true;
+      isUnlocked = true;
+      store('dh_set', settings);
+      $('changePinRow').style.display = 'block';
+      scheduleCloudSync();
+      toast('App Lock ON ho gaya 🔐');
+    }
+  } else {
+    settings.lock = false;
+    store('dh_set', settings);
+    $('changePinRow').style.display = 'none';
+    scheduleCloudSync();
+    toast('App Lock OFF ho gaya');
+  }
+}
+
+function openSetPinModal(){
+  $('newPinInput').value = '';
+  $('setPinModal').style.display = 'flex';
+  setTimeout(() => $('newPinInput').focus(), 100);
+}
+
+function cancelPinModal(){
+  $('setPinModal').style.display = 'none';
+  if(!settings.pin){
+    settings.lock = false;
+    $('sLock').checked = false;
+    $('changePinRow').style.display = 'none';
+    store('dh_set', settings);
+  }
+}
+
+function saveNewPin(){
+  const p = $('newPinInput').value.trim();
+  if(!/^\d{4}$/.test(p)){
+    toast('Kripya 4 ankon (0-9) ka PIN daalein', false);
+    return;
+  }
+  settings.pin = p;
+  settings.lock = true;
+  isUnlocked = true;
+  store('dh_set', settings);
+  $('setPinModal').style.display = 'none';
+  $('sLock').checked = true;
+  $('changePinRow').style.display = 'block';
+  scheduleCloudSync();
+  toast('Naya Lock PIN save ho gaya 🔐');
+}
+
+/* ---------------- PHOTO HELPER ---------------- */
+function handlePhoto(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const maxW = 240;
+      const scale = Math.min(1, maxW / img.width);
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      tempPhoto = canvas.toDataURL('image/jpeg', 0.72);
+      $('cPhotoPrev').innerHTML = '<img src="' + tempPhoto + '">';
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function avatarHtml(c, extraClass){
+  const cls = extraClass ? 'avatar ' + extraClass : 'avatar';
+  if(c && c.photo) return '<div class="' + cls + '"><img src="' + c.photo + '" alt=""></div>';
+  const init = esc(((c && c.name) ? c.name : '?')[0].toUpperCase());
+  return '<div class="' + cls + '">' + init + '</div>';
+}
+
+/* ---------------- INIT ---------------- */
+function applySettings(){
+  const t = settings.theme === 'auto' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light') : settings.theme;
+  document.documentElement.setAttribute('data-theme', t);
+  document.documentElement.style.setProperty('--fs', settings.font);
+  $('sLang').value = settings.lang || 'hin';
+  $('sTheme').value = settings.theme; $('sFont').value = settings.font; $('sSplash').checked = !!settings.splash;
+  $('sLock').checked = !!settings.lock;
+  $('changePinRow').style.display = settings.pin ? 'block' : 'none';
+  applyLanguage();
+  renderPlanUI();
+}
+
+function afterAuthGate(){
+  if(!user){
+    $('welcome').style.display = 'flex';
+  } else {
+    $('welcome').style.display = 'none';
+    renderAll();
+    scheduleAutoFeedback();
+    if(getGoogleAuth()){
+      cloudRestoreNow(true).catch(()=>{});
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  applySettings();
+  $('cDate').valueAsDate = new Date();
+  if(!settings.splash){
+    $('splash').style.display = 'none';
+    if(!checkLockOnStart()) afterAuthGate();
+  } else {
+    setTimeout(() => {
+      $('splash').classList.add('hide');
+      setTimeout(() => {
+        $('splash').style.display = 'none';
+        if(!checkLockOnStart()) afterAuthGate();
+      }, 500);
+    }, 1550);
+  }
+});
+
+function startApp(){
+  const name = $('wName').value.trim(), age = $('wAge').value.trim();
+  if(!name || !age) return toast('Naam aur umar dono likho', false);
+  user = {name, age, shop: name + ' Ki Dukaan'};
+  store('dh_user', user);
+  $('welcome').style.display = 'none';
+  renderAll();
+  scheduleAutoFeedback();
+  scheduleCloudSync();
+  toast('Swagat hai ' + name + '!');
+}
+
+function showTab(id){
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  $(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
+  $('n-' + id).classList.add('on');
+  if(id === 'home') renderHome();
+  if(id === 'history') renderHistory();
+  if(id === 'profile') renderProfile();
+  if(id === 'settings') renderFeedbacks();
+  scrollTo(0,0);
+}
+
+function renderAll(){ renderHome(); renderHistory(); renderProfile(); renderFeedbacks(); renderPlanUI(); }
+
+/* ---------------- HOME + INSTANT SEARCH ---------------- */
+function renderHome(){
+  const uName = (user && user.name) ? user.name : 'Dukaandaar';
+  document.querySelectorAll('.owner').forEach(e => e.textContent = uName);
+  const shopTitle = (user && user.shop) ? user.shop.toUpperCase() : 'DUKAAN HISAAB';
+  if($('splashName')) $('splashName').textContent = shopTitle;
+
+  const total = customers.reduce((s,c) => s + Number(c.balance||0), 0);
+  $('hTotal').textContent = money(total);
+  $('hCount').textContent = customers.length;
+  $('hToday').textContent = history.filter(h => h.date === today()).length;
+
+  const box = $('hRecent');
+  if(!history.length){ box.innerHTML = '<div class="empty">Abhi koi entry nahi hai</div>'; return; }
+  box.innerHTML = history.slice(0,5).map(h =>
+    '<div class="item"><div><b>' + esc(h.name) + '</b><small>' + esc(h.note) + ' • ' + esc(h.date) + '</small></div>' +
+    '<div class="amt ' + (h.type==='+'?'up':'down') + '">' + h.type + money(h.amt) + '</div></div>'
+  ).join('');
+  renderHomeSearch();
+}
+
+function renderHomeSearch(){
+  const q = ($('homeSearch') ? $('homeSearch').value : '').trim().toLowerCase();
+  const box = $('homeSearchResult');
+  if(!box) return;
+  if(!q){ box.innerHTML = ''; return; }
+  const matches = customers.filter(c =>
+    (c.name && c.name.toLowerCase().includes(q)) ||
+    (c.phone && c.phone.includes(q)) ||
+    (c.addr && c.addr.toLowerCase().includes(q))
+  );
+  if(!matches.length){
+    box.innerHTML = '<div class="empty" style="padding:10px 0;font-size:14px">Koi customer nahi mila</div>';
+    return;
+  }
+  box.innerHTML = matches.map(c =>
+    '<div class="cust-row-card tap" onclick="openDetail(\'' + c.id + '\')">' +
+      '<div class="left">' + avatarHtml(c) +
+        '<div><b>' + esc(c.name) + '</b><small style="display:block;color:var(--muted);font-size:13px">📞 ' + esc(c.phone||'-') + (c.addr ? ' • ' + esc(c.addr) : '') + '</small></div>' +
+      '</div>' +
+      '<div class="amt ' + (c.balance>0?'up':'down') + '">' + money(c.balance) + '</div>' +
+    '</div>'
+  ).join('');
+}
+
+/* ---------------- CUSTOMER + MULTI-MATCH SEARCH ---------------- */
+function saveCustomer(){
+  const name = $('cName').value.trim(), addr = $('cAddr').value.trim();
+  const amt = parseFloat($('cAmt').value), phone = $('cPhone').value.trim();
+  const dt = $('cDate').value ? $('cDate').value.split('-').reverse().join('/') : today();
+  if(!name || isNaN(amt) || amt <= 0) return toast('Naam aur sahi amount likho', false);
+  if(phone && !/^\d{10}$/.test(phone)) return toast('Phone 10 digit ka hona chahiye', false);
+
+  let existing = phone ? customers.find(c => c.phone === phone) : null;
+  if(!existing){
+    existing = customers.find(c => c.name.toLowerCase() === name.toLowerCase() && (!addr || (c.addr||'').toLowerCase() === addr.toLowerCase()));
+  }
+  if(existing){
+    existing.balance = Number(existing.balance||0) + amt;
+    existing.date = dt;
+    if(addr) existing.addr = addr;
+    if(tempPhoto) existing.photo = tempPhoto;
+    addHist(existing.id, existing.name, existing.phone, '+', amt, 'Udhaar joda gaya', dt);
+    toast(existing.name + ' ka hisaab badhakar ' + money(existing.balance) + ' ho gaya');
+  } else {
+    const id = String(Date.now());
+    customers.unshift({id, name, addr, phone, balance:amt, date:dt, photo:tempPhoto});
+    addHist(id, name, phone, '+', amt, 'Naya customer joda gaya', dt);
+    toast('Customer save ho gaya!');
+  }
+  store('dh_cust', customers);
+  $('cName').value = $('cAddr').value = $('cAmt').value = $('cPhone').value = '';
+  tempPhoto = '';
+  $('cPhotoPrev').innerHTML = '📷';
+  $('cPhotoInput').value = '';
+  renderHome();
+  scheduleCloudSync();
+}
+
+function findCustomer(){
+  const q = $('fNum').value.trim().toLowerCase();
+  const box = $('fResult');
+  if(!q){ box.innerHTML = ''; return; }
+  const matches = customers.filter(c =>
+    (c.name && c.name.toLowerCase().includes(q)) ||
+    (c.phone && c.phone.includes(q)) ||
+    (c.addr && c.addr.toLowerCase().includes(q))
+  );
+  if(!matches.length){
+    box.innerHTML = '<div class="empty">Is naam ya number ka koi customer nahi mila</div>';
+    return;
+  }
+  box.innerHTML = matches.map(c =>
+    '<div class="found">' +
+      '<div class="left" style="margin-bottom:8px">' + avatarHtml(c) +
+        '<div><b>' + esc(c.name) + '</b><small style="display:block;color:var(--muted)">📞 ' + esc(c.phone||'-') + (c.addr ? ' • ' + esc(c.addr) : '') + '</small></div>' +
+      '</div>' +
+      '<div>Baaki: <b class="amt ' + (c.balance>0?'up':'down') + '">' + money(c.balance) + '</b> <small style="color:var(--muted)">(' + esc(c.date) + ')</small></div>' +
+      '<button class="btn" onclick="openDetail(\'' + c.id + '\')">Poora Hisaab Dekho ➜</button>' +
+    '</div>'
+  ).join('');
+}
+
+/* ---------------- DETAIL & ZERO POPUP ---------------- */
+function openDetail(id){
+  const c = customers.find(x => x.id === id); if(!c) return;
+  activeId = id;
+  $('dAv').outerHTML = avatarHtml(c, 'big').replace('class="avatar big"', 'id="dAv" class="avatar big"');
+  $('dName').textContent = c.name;
+  $('dAmt').textContent = money(c.balance);
+  $('dAmt').className = 'amt ' + (c.balance>0?'up':'down');
+  $('dPhone').textContent = c.phone || '-'; $('dAddr').textContent = c.addr || '-'; $('dDate').textContent = c.date;
+  const p = c.date.split('/');
+  const days = Math.max(0, Math.floor((new Date() - new Date(p[2], p[1]-1, p[0])) / 86400000));
+  $('dDays').textContent = days ? days + ' din purana hisaab' : 'Aaj ka hisaab';
+  $('dHist').innerHTML = history.filter(h => h.cid === id).map(h =>
+    '<div class="item"><div><b>' + esc(h.note) + '</b><small>' + esc(h.date) + '</small></div>' +
+    '<div class="amt ' + (h.type==='+'?'up':'down') + '">' + h.type + money(h.amt) + '</div></div>'
+  ).join('') || '<div class="empty">Koi entry nahi</div>';
+  $('dMsgBox').style.display = c.balance > 0 ? 'block' : 'none';
+  $('dClear').style.display = c.balance > 0 ? 'none' : 'block';
+  buildMsg(); $('detail').style.display = 'block';
+}
+function closeDetail(){ $('detail').style.display = 'none'; activeId = null; renderHome(); }
+
+function detailChange(type){
+  const ch = parseFloat($('dCh').value);
+  if(isNaN(ch) || ch <= 0) return toast('Sahi amount likho', false);
+  const c = customers.find(x => x.id === activeId); if(!c) return;
+  if(type === '-' && ch > c.balance) return toast('Baaki se zyada amount nahi ghata sakte', false);
+
+  c.balance = type === '+' ? Number(c.balance) + ch : Number(c.balance) - ch;
+  c.date = today();
+  store('dh_cust', customers);
+  addHist(c.id, c.name, c.phone, type, ch, type==='+' ? 'Udhaar badhaya gaya' : 'Paisa jama hua', c.date);
+  $('dCh').value = '';
+  openDetail(c.id);
+  scheduleCloudSync();
+
+  if(c.balance === 0){
+    pendingZeroId = c.id;
+    $('zeroTitle').textContent = c.name + ' ka hisaab ₹0 ho gaya!';
+    $('zeroDesc').textContent = 'Kya aap ' + c.name + ' ko list se hataana chahte hain ya rehne dena chahte hain?';
+    $('zeroModal').style.display = 'flex';
+  }
+}
+
+function closeZeroModal(){ $('zeroModal').style.display = 'none'; pendingZeroId = null; }
+function confirmZeroDelete(){
+  if(!pendingZeroId) return;
+  customers = customers.filter(x => x.id !== pendingZeroId);
+  store('dh_cust', customers);
+  $('zeroModal').style.display = 'none';
+  pendingZeroId = null;
+  closeDetail();
+  scheduleCloudSync();
+  toast('Customer list se hata diya gaya');
+}
+
+function deleteCurrentCustomer(){
+  if(!activeId) return;
+  const c = customers.find(x => x.id === activeId);
+  if(!c || !confirm(c.name + ' ka poora record delete karein?')) return;
+  customers = customers.filter(x => x.id !== activeId);
+  store('dh_cust', customers);
+  closeDetail();
+  scheduleCloudSync();
+  toast('Customer delete ho gaya');
+}
+
+/* ---------------- HISTORY ---------------- */
+function addHist(cid, name, phone, type, amt, note, date){
+  history.unshift({id:Date.now()+Math.random(), cid, name, phone, type, amt, note, date});
+  store('dh_hist', history);
+}
+function deleteHistItem(id){
+  history = history.filter(h => h.id !== id);
+  store('dh_hist', history);
+  renderHistory();
+  renderHome();
+  scheduleCloudSync();
+  toast('Entry delete ho gayi');
+}
+function clearAllHistory(){
+  if(!history.length) return toast('History pehle se khali hai');
+  if(!confirm('Kya aap poori history saaf karna chahte hain?')) return;
+  history = [];
+  store('dh_hist', history);
+  renderHistory();
+  renderHome();
+  scheduleCloudSync();
+  toast('Poori history saaf ho gayi');
+}
+function renderHistory(){
+  const q = $('hSearch').value.trim().toLowerCase();
+  const list = history.filter(h => !q || h.name.toLowerCase().includes(q) || (h.phone||'').includes(q));
+  $('hList').innerHTML = list.map(h =>
+    '<div class="item">' +
+      '<div><b>' + esc(h.name) + '</b><small>' + esc(h.note) + ' • ' + esc(h.date) + '</small></div>' +
+      '<div style="display:flex;align-items:center;gap:6px">' +
+        '<div class="amt ' + (h.type==='+'?'up':'down') + '">' + h.type + money(h.amt) + '</div>' +
+        '<button type="button" class="del-mini" onclick="deleteHistItem(' + h.id + ')" title="Delete">🗑️</button>' +
+      '</div>' +
+    '</div>'
+  ).join('') || '<div class="empty">Koi history nahi mili</div>';
+}
+
+/* ---------------- REMINDER & CALL ---------------- */
+function buildMsg(){
+  const c = customers.find(x => x.id === activeId); if(!c) return;
+  const shop = (user && user.shop) ? user.shop : 'हमारी दुकान';
+  const amtStr = money(c.balance);
+  const t = $('dTpl').value;
+  $('dMsg').value = t === 'hi'
+    ? 'नमस्ते ' + c.name + ' जी, ' + shop + ' से — आपका ' + amtStr + ' (' + c.date + ' तक) बकाया है। समय मिले तो कृपया भेज दें। धन्यवाद।'
+    : t === 'late'
+    ? 'नमस्ते ' + c.name + ' जी, ' + c.date + ' से आपका ' + amtStr + ' बकाया है। कृपया जल्द से जल्द हिसाब पूरा कर दें।'
+    : 'Namaste ' + c.name + ' ji, ' + shop + ' se — aapka ' + amtStr + ' (' + c.date + ') baaki hai. Kripya bhej dein. Dhanyawad.';
+}
+function sendWA(){
+  const c = customers.find(x => x.id === activeId); if(!c) return;
+  const num = c.phone ? (c.phone.length === 10 ? '91' + c.phone : c.phone) : '';
+  window.open('https://wa.me/' + num + '?text=' + encodeURIComponent($('dMsg').value), '_blank');
+}
+function sendSMS(){
+  const c = customers.find(x => x.id === activeId); if(!c) return;
+  location.href = 'sms:' + (c.phone||'') + '?body=' + encodeURIComponent($('dMsg').value);
+}
+function callCust(){
+  const c = customers.find(x => x.id === activeId);
+  if(!c || !c.phone) return toast('Phone number save nahi hai', false);
+  location.href = 'tel:' + c.phone;
+}
+
+/* ---------------- PROFILE & SETTINGS ---------------- */
+function renderProfile(){
+  const uName = (user && user.name) ? user.name : 'Dukaandaar';
+  document.querySelectorAll('.owner').forEach(e => e.textContent = uName);
+  $('pAv').textContent = uName[0].toUpperCase();
+  $('pInfo').textContent = (user && user.age ? 'Umar: ' + user.age + ' • ' : '') + ((user && user.shop) ? user.shop : '');
+  $('pName').value = uName;
+  $('pAge').value = (user && user.age) ? user.age : '';
+  $('pShop').value = (user && user.shop) ? user.shop : '';
+
+  const gAuth = getGoogleAuth();
+  const titleEl = $('gStatusTitle');
+  const subEl = $('gStatusSub');
+  const inBox = $('gProfileIn');
+  const outBox = $('gProfileOut');
+
+  if(gAuth && gAuth.email){
+    if(titleEl) titleEl.textContent = 'Google: ' + gAuth.email;
+    if(subEl){
+      subEl.textContent = cloudState === 'syncing' ? 'Google Drive mein sync ho raha hai...' :
+        cloudState === 'synced' ? 'Google Drive cloud backup connected & synced' :
+        'Google Drive backup taiyar hai';
+    }
+    if(inBox) inBox.style.display = 'none';
+    if(outBox) outBox.style.display = 'block';
+  } else {
+    if(titleEl) titleEl.textContent = 'Google Account: Not Connected';
+    if(subEl) subEl.textContent = 'Google Sign-In ke saath Drive Backup taiyar hai';
+    if(inBox) inBox.style.display = 'block';
+    if(outBox) outBox.style.display = 'none';
+  }
+
+  const wNote = $('gsiWelcomeNote');
+  if(wNote) wNote.textContent = '';
+}
+
+function saveProfile(){
+  user = Object.assign(user || {}, {
+    name: $('pName').value.trim() || 'Dukaandaar',
+    age: $('pAge').value.trim(),
+    shop: $('pShop').value.trim()
+  });
+  store('dh_user', user);
+  renderAll();
+  scheduleCloudSync();
+  toast('Profile save ho gayi');
+}
+
+function saveSettings(){
+  settings.lang = $('sLang').value;
+  settings.theme = $('sTheme').value;
+  settings.font = $('sFont').value;
+  settings.splash = $('sSplash').checked;
+  store('dh_set', settings);
+  applySettings();
+  scheduleCloudSync();
+  toast('Setting save ho gayi');
+}
+
+function exportData(){
+  const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'dukaan-hisaab-backup-' + today().replace(/\//g,'-') + '.json';
+  a.click();
+  toast('Backup file download ho gayi');
+}
+
+function importData(e){
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try{
+      const d = JSON.parse(r.result);
+      if(applyBackupPayload(d)){
+        toast('Data wapas aa gaya');
+        scheduleCloudSync();
+      } else {
+        toast('Galat backup file', false);
+      }
+    }catch(err){ toast('Galat backup file', false); }
+  };
+  r.readAsText(f);
+  e.target.value = '';
+}
+</script>
+</body>
+</html>
